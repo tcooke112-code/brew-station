@@ -15,6 +15,7 @@
 
 import * as storage from './storage.js';
 import * as model   from './model.js';
+import * as ui      from './ui.js';
 
 /* The five screens, by the short name used in the HTML's data-go="..." */
 const SCREENS = {
@@ -74,18 +75,23 @@ document.addEventListener('click', (event) => {
   // <span> inside a button) until it finds an element with data-go.
   const navButton = event.target.closest('[data-go]');
   if (navButton) {
+    // A recipe card carries the id of the recipe it stands for, so the
+    // screen we are about to open knows which one to show.
+    if (navButton.dataset.id) ui.setSelectedRecipe(navButton.dataset.id);
     showScreen(navButton.dataset.go);
     return;
   }
 
-  // --- Style filter buttons. Step 3 makes these actually filter; for now
-  // they just show which one is chosen. ---
+  // --- Style filter buttons ---
   const chip = event.target.closest('.chip');
   if (chip) {
-    for (const other of document.querySelectorAll('.chip')) {
-      other.classList.remove('is-on');
-    }
-    chip.classList.add('is-on');
+    ui.setStyleFilter(chip.dataset.filter);
+    return;
+  }
+
+  // --- "Show all recipes", offered when a filter matches nothing ---
+  if (event.target.closest('#clear-filters')) {
+    ui.clearFilters();
     return;
   }
 
@@ -127,6 +133,26 @@ function applyTextSize(px) {
 
 // Put back whatever was chosen last time.
 applyTextSize(storage.getSettings().textSize ?? 16);
+
+
+/* --------------------------------------------------------------------------
+   Search
+   --------------------------------------------------------------------------
+   The `input` event fires on every keystroke, so the list narrows as Joel
+   types rather than making him press Enter.
+   -------------------------------------------------------------------------- */
+
+document.getElementById('search').addEventListener('input', (event) => {
+  ui.setSearch(event.target.value);
+});
+
+
+/* --------------------------------------------------------------------------
+   First paint
+   -------------------------------------------------------------------------- */
+
+ui.renderFilters();
+ui.renderRecipeBox();
 
 
 /* --------------------------------------------------------------------------
@@ -187,8 +213,18 @@ window.brew = {
   importAll: storage.importAll,
 
   // --- housekeeping ---
-  resetToSamples: storage.resetToSamples,
-  settings:       storage.getSettings,
+  settings: storage.getSettings,
+
+  /** Wipe everything, restore the four samples, redraw. */
+  resetToSamples() {
+    const recipes = storage.resetToSamples();
+    ui.clearFilters();
+    applyTextSize(storage.getSettings().textSize ?? 16);
+    return recipes;
+  },
+
+  /** Redraw the Recipe Box — needed after adding a recipe from the console. */
+  refresh: ui.renderRecipeBox,
 
   // --- the recipe shape ---
   blankRecipe:    model.blankRecipe,

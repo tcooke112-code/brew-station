@@ -251,10 +251,25 @@ body {
   font-weight: 700;
 }
 
+.searchrow {
+  display: flex;
+  align-items: center;
+  gap: var(--gap);
+}
+
+/* "4 recipes" / "2 of 4 recipes" — so the filters visibly do something
+   even when the result still fills the screen. */
+.count {
+  color: var(--cream-dim);
+  font-size: var(--size-label);
+  white-space: nowrap;
+}
+
 .search {
   font-family: inherit;
   font-size: var(--size-body);
-  width: 100%;
+  flex: 1;
+  min-width: 0;
   min-height: var(--touch);
   padding: 0 var(--gap);
   color: var(--cream);
@@ -392,6 +407,109 @@ body {
   color: var(--green-deepest);
   border-color: var(--yellow);
   font-weight: 700;
+}
+
+/* ==========================================================================
+   RECIPE DETAIL
+   ========================================================================== */
+
+/* The three things you check first: type, style, batch size. */
+.summary {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: var(--gap);
+}
+
+.summary__item {
+  color: var(--cream);
+  font-size: var(--size-body);
+}
+
+/* One ingredient line: amount, name, and when it goes in.
+   A grid rather than a table, because a three-column grid collapses
+   gracefully on a narrow screen and a table does not. */
+.ing {
+  display: grid;
+  grid-template-columns: 7rem 1fr auto;
+  gap: var(--gap);
+  align-items: baseline;
+  width: 100%;
+  padding: 0.35rem 0;
+  border-bottom: 1px solid var(--green-mid);
+}
+
+.ing__amount {
+  color: var(--yellow);
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;   /* amounts line up down the column */
+}
+
+.ing__name   { color: var(--cream); }
+
+.ing__timing {
+  color: var(--cream-dim);
+  font-size: var(--size-label);
+  text-align: right;
+  white-space: nowrap;
+}
+
+/* The group headings: Mash grain, Hops, Yeast... */
+.ing__group {
+  margin: var(--gap) 0 0;
+  width: 100%;
+  color: var(--cream-dim);
+  font-size: var(--size-label);
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+}
+.ing__group:first-child { margin-top: 0; }
+
+/* A "label — value" line, used for mash, boil and fermentation. */
+.fact {
+  display: grid;
+  grid-template-columns: 10rem 1fr;
+  gap: var(--gap);
+  width: 100%;
+  padding: 0.35rem 0;
+}
+
+.fact__label {
+  color: var(--cream-dim);
+  font-size: var(--size-label);
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+
+.fact__value { color: var(--cream); }
+
+@media (max-width: 40rem) {
+  .ing  { grid-template-columns: 5.5rem 1fr; }
+  .ing__timing { grid-column: 2; text-align: left; }
+  .fact { grid-template-columns: 1fr; gap: 0; }
+}
+
+/* Shown instead of cards when there is nothing to show. */
+.empty {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: var(--gap);
+  padding: var(--gap-big);
+  border: 2px dashed var(--green-mid);
+  border-radius: var(--radius);
+}
+
+.empty__head {
+  margin: 0;
+  color: var(--cream);
+  font-size: var(--size-card);
+}
+
+.empty__note {
+  margin: 0;
+  color: var(--cream-dim);
+  font-size: var(--size-body);
 }
 
 /* Scaffolding notes. Every one of these disappears as its step is built —

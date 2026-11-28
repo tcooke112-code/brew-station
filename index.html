@@ -39,49 +39,22 @@
 
   <div class="screen__body">
 
-    <!-- Nine filter buttons. They wrap onto two rows on a narrow screen,
-         which is deliberate: buttons big enough for a wet hand matter more
-         than fitting on one line. -->
-    <div class="filters" role="group" aria-label="Filter by style">
-      <button class="chip is-on" data-filter="all">All</button>
-      <button class="chip" data-filter="ipa">IPA</button>
-      <button class="chip" data-filter="lager">Lager</button>
-      <button class="chip" data-filter="ale">Ale</button>
-      <button class="chip" data-filter="stout">Stout</button>
-      <button class="chip" data-filter="porter">Porter</button>
-      <button class="chip" data-filter="wheat">Wheat</button>
-      <button class="chip" data-filter="sour">Sour</button>
-      <button class="chip" data-filter="other">Other</button>
+    <!-- The filter buttons are built by ui.js from the STYLES list in
+         model.js, not typed here. That is what makes adding a style a
+         one-line change instead of a three-file one. They wrap onto two
+         rows on a narrow screen, which is deliberate: buttons big enough
+         for a wet hand matter more than fitting on one line. -->
+    <div class="filters" id="filters" role="group" aria-label="Filter by style"></div>
+
+    <div class="searchrow">
+      <input class="search" type="search" id="search"
+             placeholder="Search recipes by name" autocomplete="off">
+      <span class="count" id="recipe-count"></span>
     </div>
 
-    <input class="search" type="search" id="search" placeholder="Search recipes by name">
+    <!-- Filled by ui.js from whatever is actually stored. -->
+    <div class="cards" id="recipe-cards"></div>
 
-    <!-- Step 3 fills this from real stored recipes. These two cards are
-         hand-written placeholders so the layout can be judged. -->
-    <div class="cards" id="recipe-cards">
-
-      <button class="card" data-go="detail">
-        <span class="card__name">Barn Burner IPA</span>
-        <span class="card__meta">
-          <span class="badge">ALL-GRAIN</span>
-          <span>IPA &middot; 5 gal</span>
-        </span>
-      </button>
-
-      <button class="card" data-go="detail">
-        <span class="card__name">Red Barn Porter</span>
-        <span class="card__meta">
-          <span class="badge badge--alt">EXTRACT</span>
-          <span>Porter &middot; 5 gal</span>
-        </span>
-      </button>
-
-      <p class="placeholder-note">
-        Placeholder cards. Step 2 builds the storage, Step 3 fills this list
-        from it.
-      </p>
-
-    </div>
   </div>
 
   <footer class="screen__foot">
@@ -98,43 +71,19 @@
 
   <header class="topbar">
     <button class="btn btn--quiet" data-go="box">&larr; Recipe Box</button>
-    <h1 class="topbar__title">Barn Burner IPA</h1>
+    <h1 class="topbar__title" id="detail-title">Recipe</h1>
     <span class="topbar__spacer"></span>
   </header>
 
-  <div class="screen__body">
-
-    <div class="panel">
-      <h2 class="panel__head">Ingredients</h2>
-      <p class="placeholder-note">
-        The ingredient table goes here &mdash; amount, unit, name, and when it
-        goes in. Built in Step 4.
-      </p>
-    </div>
-
-    <div class="panel">
-      <h2 class="panel__head">Mash &amp; boil</h2>
-      <p class="placeholder-note">Mash 152&deg;F for 60 min &middot; boil 60 min.</p>
-    </div>
-
-    <div class="panel">
-      <h2 class="panel__head">Fermentation plan</h2>
-      <p class="placeholder-note">Primary 14 days at 68&deg;F.</p>
-    </div>
-
-    <div class="panel">
-      <h2 class="panel__head">Brew day steps</h2>
-      <p class="placeholder-note">
-        A preview of the generated steps. Built in Step 7.
-      </p>
-    </div>
-
-  </div>
+  <!-- Filled entirely by ui.js, so panels that have nothing to say
+       (an extract recipe has no mash; most recipes have no notes) can be
+       left out rather than shown empty. -->
+  <div class="screen__body" id="detail-body"></div>
 
   <footer class="screen__foot screen__foot--split">
     <button class="btn btn--quiet" data-go="editor">Edit</button>
     <button class="btn btn--big" data-go="brewday">START BREW DAY</button>
-    <button class="btn btn--danger">Delete</button>
+    <button class="btn btn--danger" disabled title="Built in Step 6">Delete</button>
   </footer>
 
 </section>

@@ -141,7 +141,13 @@ function save() {
    ========================================================================== */
 
 /**
- * Every recipe, newest first.
+ * Every recipe, in the order they were added.
+ *
+ * Deliberately NOT sorted here. What order to show them in is a question
+ * about a screen, and screens are not this file's business — the Recipe Box
+ * sorts them A-Z in ui.js, and a future "recently brewed" list could sort
+ * the same data differently without arguing with it.
+ *
  * @returns {object[]}
  */
 export function listRecipes() {
