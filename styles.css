@@ -489,6 +489,91 @@ body {
   .fact { grid-template-columns: 1fr; gap: 0; }
 }
 
+/* ==========================================================================
+   THE EDITOR
+   ========================================================================== */
+
+.field__input--area {
+  min-height: 6rem;
+  padding: var(--gap);
+  line-height: 1.4;
+  resize: vertical;
+}
+
+/* A list of ingredient or fermentation rows. */
+.rows {
+  display: flex;
+  flex-direction: column;
+  gap: var(--gap);
+  width: 100%;
+}
+
+/* One row of fields. `auto-fit` plus `minmax` means the fields sit side by
+   side on a laptop and stack by themselves on a phone, with no second set
+   of rules to keep in step. */
+.row {
+  display: grid;
+  gap: var(--gap);
+  align-items: end;
+  padding: var(--gap);
+  background: var(--green-deepest);
+  border: 2px solid var(--green-mid);
+  border-radius: var(--radius);
+}
+
+.row--ingredient {
+  grid-template-columns: repeat(auto-fit, minmax(7rem, 1fr)) auto;
+}
+
+.row--stage {
+  grid-template-columns: repeat(auto-fit, minmax(7rem, 1fr)) auto;
+}
+
+.row--mash {
+  grid-template-columns: repeat(auto-fit, minmax(10rem, 1fr));
+  padding: 0;
+  background: none;
+  border: none;
+}
+
+.btn-remove {
+  font-family: inherit;
+  font-size: var(--size-body);
+  width: var(--touch);
+  height: var(--touch);
+  flex-shrink: 0;
+  color: var(--rust);
+  background: transparent;
+  border: 2px solid var(--rust);
+  border-radius: var(--radius);
+  cursor: pointer;
+}
+.btn-remove:active { background: var(--rust); color: var(--cream); }
+
+/* What is wrong, shown above the form when Save is refused. */
+.problems {
+  padding: var(--gap-big);
+  background: var(--green-deep);
+  border: 2px solid var(--rust);
+  border-radius: var(--radius);
+}
+
+.problems__head {
+  margin: 0 0 var(--gap);
+  color: var(--rust);
+  font-size: var(--size-body);
+  letter-spacing: 0.04em;
+}
+
+.problems__list {
+  margin: 0;
+  padding-left: 1.4rem;
+  color: var(--cream);
+  font-size: var(--size-body);
+}
+
+.problems__list li { margin-bottom: 0.4rem; }
+
 /* Shown instead of cards when there is nothing to show. */
 .empty {
   display: flex;

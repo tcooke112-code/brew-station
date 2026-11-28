@@ -78,6 +78,11 @@ document.addEventListener('click', (event) => {
     // A recipe card carries the id of the recipe it stands for, so the
     // screen we are about to open knows which one to show.
     if (navButton.dataset.id) ui.setSelectedRecipe(navButton.dataset.id);
+
+    // Opening the editor always starts it fresh. Step 6 adds the other
+    // way in, where Edit hands it an existing recipe to start from.
+    if (navButton.dataset.go === 'editor') ui.renderEditor(null);
+
     showScreen(navButton.dataset.go);
     return;
   }
@@ -92,6 +97,24 @@ document.addEventListener('click', (event) => {
   // --- "Show all recipes", offered when a filter matches nothing ---
   if (event.target.closest('#clear-filters')) {
     ui.clearFilters();
+    return;
+  }
+
+  // --- Editor: extract / all-grain. Changing this shows or hides the
+  // mash fields, so it cannot be left to the generic toggle below. ---
+  const methodOption = event.target.closest('#method-toggle [data-method]');
+  if (methodOption) {
+    ui.setEditorMethod(methodOption.dataset.method);
+    return;
+  }
+
+  // --- Editor: adding and removing rows ---
+  if (event.target.closest('#add-ingredient')) { ui.addIngredientRow(); return; }
+  if (event.target.closest('#add-stage'))      { ui.addStageRow();      return; }
+
+  const remove = event.target.closest('.btn-remove');
+  if (remove) {
+    remove.closest('.row').remove();
     return;
   }
 
@@ -133,6 +156,38 @@ function applyTextSize(px) {
 
 // Put back whatever was chosen last time.
 applyTextSize(storage.getSettings().textSize ?? 16);
+
+
+/* --------------------------------------------------------------------------
+   Saving a recipe
+   --------------------------------------------------------------------------
+   The one place where what is on screen becomes what is stored.
+   -------------------------------------------------------------------------- */
+
+document.getElementById('save-recipe').addEventListener('click', () => {
+  const draft    = ui.readEditor();
+  const problems = model.validateRecipe(draft);
+
+  // Refuse, and say why. Every problem at once, so he is not sent round
+  // the loop three times for three mistakes.
+  if (problems.length > 0) {
+    ui.showEditorProblems(problems);
+    return;
+  }
+
+  ui.showEditorProblems([]);
+
+  const editingId = ui.getEditingId();
+  const saved = editingId
+    ? storage.updateRecipe(editingId, draft)
+    : storage.addRecipe(draft);
+
+  // Show him the recipe he just saved, rather than dropping him back into
+  // the list to find it.
+  ui.renderRecipeBox();
+  ui.setSelectedRecipe(saved.id);
+  showScreen('detail');
+});
 
 
 /* --------------------------------------------------------------------------

@@ -8,7 +8,9 @@
    ========================================================================== */
 
 import * as storage from './storage.js';
-import { STYLES, METHODS } from './model.js';
+import {
+  STYLES, METHODS, UNITS, INGREDIENT_KINDS, blankRecipe,
+} from './model.js';
 
 
 /* --------------------------------------------------------------------------
@@ -419,4 +421,418 @@ export function renderRecipeDetail() {
   ));
 
   body.replaceChildren(...parts);
+}
+
+
+/* ==========================================================================
+   THE RECIPE EDITOR
+   --------------------------------------------------------------------------
+   One form, used for both "add a new recipe" and (from Step 6) "change an
+   existing one". It is built from a recipe object and read back into a
+   recipe object, so the two jobs are the same job with a different
+   starting point.
+
+   HOW THE FORM KEEPS ITS DATA
+
+   There is no running copy of the recipe being kept in step with every
+   keystroke. The inputs on screen ARE the data, and readEditor() gathers
+   them up when Save is pressed.
+
+   The alternative — mirroring every field into a JavaScript object as it
+   is typed — means two versions of the truth that can drift apart, and
+   that drift is a classic source of "it showed the right thing but saved
+   the wrong thing" bugs. Reading once, at the moment it matters, cannot
+   drift.
+   ========================================================================== */
+
+/** The id of the recipe being edited, or null when adding a new one. */
+let editingId = null;
+
+
+/** A labelled text/number input. */
+function fieldInput(label, { value = '', type = 'text', field, ...rest } = {}) {
+  const wrap  = el('label', 'field');
+  const input = document.createElement('input');
+
+  input.className = 'field__input';
+  input.type  = type;
+  input.value = value ?? '';
+  if (field) input.dataset.field = field;
+
+  // On an iPad, this is what decides whether he gets a number pad or a
+  // full keyboard. Worth setting on every number field.
+  if (type === 'number') input.inputMode = 'decimal';
+
+  for (const [key, val] of Object.entries(rest)) input.setAttribute(key, val);
+
+  wrap.append(el('span', 'field__label', label), input);
+  return wrap;
+}
+
+
+/** A labelled dropdown built from a list of {id, label}. */
+function fieldSelect(label, options, chosen, field) {
+  const wrap   = el('label', 'field');
+  const select = document.createElement('select');
+
+  select.className = 'field__input';
+  if (field) select.dataset.field = field;
+
+  for (const option of options) {
+    const node = document.createElement('option');
+    node.value = option.id ?? option;
+    node.textContent = option.label ?? option;
+    if (node.value === chosen) node.selected = true;
+    select.append(node);
+  }
+
+  wrap.append(el('span', 'field__label', label), select);
+  return wrap;
+}
+
+
+/** A small square button, used for removing a row. */
+function removeButton(title) {
+  const button = el('button', 'btn-remove', '✕');
+  button.type = 'button';
+  button.title = title;
+  button.setAttribute('aria-label', title);
+  return button;
+}
+
+
+/* --------------------------------------------------------------------------
+   One ingredient row
+   -------------------------------------------------------------------------- */
+
+function ingredientRowEditor(ing = {}) {
+  const row = el('div', 'row row--ingredient');
+
+  row.append(
+    fieldSelect('Kind', INGREDIENT_KINDS, ing.kind ?? 'grain', 'kind'),
+    fieldInput('Amount', {
+      type: 'number', value: ing.amount ?? '', field: 'amount',
+      min: '0', step: '0.05', placeholder: '1',
+    }),
+    fieldSelect('Unit', UNITS, ing.unit ?? 'lb', 'unit'),
+    fieldInput('Name', {
+      value: ing.name ?? '', field: 'name', placeholder: 'Centennial',
+    }),
+    fieldInput('Boil minute', {
+      type: 'number',
+      value: ing.atMinute ?? '',
+      field: 'atMinute',
+      min: '0', step: '1', placeholder: 'blank',
+    }),
+    removeButton('Remove this ingredient')
+  );
+
+  return row;
+}
+
+
+/* --------------------------------------------------------------------------
+   One fermentation stage row
+   -------------------------------------------------------------------------- */
+
+function stageRowEditor(stage = {}) {
+  const row = el('div', 'row row--stage');
+
+  row.append(
+    fieldSelect('Stage', ['primary', 'secondary', 'conditioning'],
+                stage.stage ?? 'primary', 'stage'),
+    fieldInput('Days', {
+      type: 'number', value: stage.days ?? '', field: 'days', min: '0', step: '1',
+    }),
+    fieldInput('Temp °F', {
+      type: 'number', value: stage.tempF ?? '', field: 'tempF', min: '0', step: '1',
+    }),
+    removeButton('Remove this stage')
+  );
+
+  return row;
+}
+
+
+/* --------------------------------------------------------------------------
+   Draw the whole form
+   -------------------------------------------------------------------------- */
+
+/**
+ * @param {object|null} recipe - the recipe to edit, or null to add a new one
+ */
+export function renderEditor(recipe = null) {
+  const body = document.getElementById('editor-body');
+  if (!body) return;
+
+  const draft = recipe ? structuredClone(recipe) : blankRecipe();
+  editingId = recipe ? recipe.id : null;
+
+  document.getElementById('editor-title').textContent =
+    recipe ? 'Edit Recipe' : 'New Recipe';
+
+  const parts = [];
+
+  /* --- Where validation messages appear. Empty and hidden until Save
+         finds something wrong. --- */
+  const problems = el('div', 'problems');
+  problems.id = 'editor-problems';
+  problems.hidden = true;
+  parts.push(problems);
+
+  /* --- The basics --- */
+  const basics = el('div', 'panel');
+  basics.append(
+    el('h2', 'panel__head', 'The basics'),
+    fieldInput('Recipe name', {
+      value: draft.name, field: 'name', placeholder: 'Barn Burner IPA',
+    }),
+    fieldSelect('Style', STYLES, draft.style, 'style'),
+  );
+
+  // Extract or all-grain, as two big buttons rather than a dropdown: it is
+  // the one choice that changes the whole brew day, so it should be visible
+  // at a glance rather than folded away.
+  const typeField = el('div', 'field');
+  const toggle = el('div', 'toggle');
+  toggle.id = 'method-toggle';
+  for (const method of METHODS) {
+    const option = el('button', 'toggle__opt', method.label);
+    option.type = 'button';
+    option.dataset.method = method.id;
+    if (method.id === draft.method) option.classList.add('is-on');
+    toggle.append(option);
+  }
+  typeField.append(el('span', 'field__label', 'Type'), toggle);
+  basics.append(typeField);
+
+  basics.append(fieldInput('Batch size (US gallons)', {
+    type: 'number', value: draft.batchGallons, field: 'batchGallons',
+    min: '0.5', step: '0.5',
+  }));
+
+  parts.push(basics);
+
+  /* --- Mash and boil. The mash block is hidden for extract recipes,
+         because an extract brewer has no mash to set. --- */
+  const process = el('div', 'panel');
+  process.append(el('h2', 'panel__head', 'Mash & boil'));
+
+  const mashBlock = el('div', 'row row--mash');
+  mashBlock.id = 'mash-block';
+  mashBlock.append(
+    fieldInput('Mash temp °F', {
+      type: 'number', value: draft.mash?.tempF ?? 152, field: 'mashTempF',
+      min: '0', step: '1',
+    }),
+    fieldInput('Mash minutes', {
+      type: 'number', value: draft.mash?.minutes ?? 60, field: 'mashMinutes',
+      min: '0', step: '1',
+    }),
+  );
+  mashBlock.hidden = draft.method !== 'all-grain';
+  process.append(mashBlock);
+
+  process.append(fieldInput('Boil minutes', {
+    type: 'number', value: draft.boilMinutes, field: 'boilMinutes',
+    min: '0', step: '1',
+  }));
+
+  parts.push(process);
+
+  /* --- Ingredients --- */
+  const ingPanel = el('div', 'panel');
+  ingPanel.append(
+    el('h2', 'panel__head', 'Ingredients'),
+    el('p', 'panel__note',
+       'Leave "Boil minute" blank unless it goes into the boil. ' +
+       'It counts down: 60 means the start of a 60-minute boil, 0 means flameout.')
+  );
+
+  const ingList = el('div', 'rows');
+  ingList.id = 'ingredient-rows';
+  for (const ing of draft.ingredients) ingList.append(ingredientRowEditor(ing));
+  ingPanel.append(ingList);
+
+  const addIng = el('button', 'btn btn--quiet', '+ Add ingredient');
+  addIng.type = 'button';
+  addIng.id = 'add-ingredient';
+  ingPanel.append(addIng);
+
+  parts.push(ingPanel);
+
+  /* --- Fermentation --- */
+  const fermPanel = el('div', 'panel');
+  fermPanel.append(el('h2', 'panel__head', 'Fermentation plan'));
+
+  const stageList = el('div', 'rows');
+  stageList.id = 'stage-rows';
+  for (const stage of draft.fermentation) stageList.append(stageRowEditor(stage));
+  fermPanel.append(stageList);
+
+  const addStage = el('button', 'btn btn--quiet', '+ Add stage');
+  addStage.type = 'button';
+  addStage.id = 'add-stage';
+  fermPanel.append(addStage);
+
+  parts.push(fermPanel);
+
+  /* --- Notes --- */
+  const notesPanel = el('div', 'panel');
+  const notes = document.createElement('textarea');
+  notes.className = 'field__input field__input--area';
+  notes.dataset.field = 'notes';
+  notes.rows = 3;
+  notes.value = draft.notes ?? '';
+  notes.placeholder = 'Anything worth remembering next time.';
+  notesPanel.append(el('h2', 'panel__head', 'Notes'), notes);
+  parts.push(notesPanel);
+
+  body.replaceChildren(...parts);
+  body.scrollTop = 0;
+}
+
+
+/* --------------------------------------------------------------------------
+   Reading the form back into a recipe
+   -------------------------------------------------------------------------- */
+
+/** The value of one field inside a container, as text. */
+function fieldValue(root, field) {
+  return root.querySelector(`[data-field="${field}"]`)?.value ?? '';
+}
+
+/** The value of one field as a number, or null when it was left blank. */
+function numberValue(root, field) {
+  const raw = fieldValue(root, field).trim();
+  if (raw === '') return null;
+  const n = Number(raw);
+  return Number.isFinite(n) ? n : null;
+}
+
+
+/**
+ * Gather the whole form into a recipe object.
+ * @returns {object} a recipe, not yet validated
+ */
+export function readEditor() {
+  const body = document.getElementById('editor-body');
+
+  const method = body.querySelector('#method-toggle .is-on')?.dataset.method
+              ?? 'all-grain';
+
+  const ingredients = [...body.querySelectorAll('#ingredient-rows .row')]
+    .map((row) => ({
+      kind:     fieldValue(row, 'kind'),
+      amount:   numberValue(row, 'amount'),
+      unit:     fieldValue(row, 'unit'),
+      name:     fieldValue(row, 'name').trim(),
+      // Blank means "not a boil addition", which is different from zero —
+      // zero means flameout. numberValue keeps those apart.
+      atMinute: numberValue(row, 'atMinute'),
+    }))
+    // Drop rows the brewer added and then left completely empty, rather
+    // than failing validation over a row he never filled in.
+    .filter((ing) => ing.name !== '' || ing.amount !== null);
+
+  const fermentation = [...body.querySelectorAll('#stage-rows .row')]
+    .map((row) => ({
+      stage: fieldValue(row, 'stage'),
+      days:  numberValue(row, 'days'),
+      tempF: numberValue(row, 'tempF'),
+    }))
+    .filter((s) => s.days !== null || s.tempF !== null);
+
+  const recipe = {
+    id:           editingId ?? undefined,
+    name:         fieldValue(body, 'name').trim(),
+    style:        fieldValue(body, 'style'),
+    method,
+    batchGallons: numberValue(body, 'batchGallons'),
+    boilMinutes:  numberValue(body, 'boilMinutes'),
+    mash:         method === 'all-grain'
+                    ? { tempF:   numberValue(body, 'mashTempF'),
+                        minutes: numberValue(body, 'mashMinutes') }
+                    : null,
+    ingredients,
+    fermentation,
+    notes:        fieldValue(body, 'notes').trim(),
+    customSteps:  null,
+  };
+
+  return recipe;
+}
+
+
+/** The id being edited, or null when this is a new recipe. */
+export function getEditingId() {
+  return editingId;
+}
+
+
+/* --------------------------------------------------------------------------
+   Showing what is wrong
+   -------------------------------------------------------------------------- */
+
+/**
+ * @param {string[]} problems - from validateRecipe()
+ */
+export function showEditorProblems(problems) {
+  const box = document.getElementById('editor-problems');
+  if (!box) return;
+
+  box.replaceChildren();
+
+  if (problems.length === 0) {
+    box.hidden = true;
+    return;
+  }
+
+  box.hidden = false;
+  box.append(el('h2', 'problems__head',
+    problems.length === 1
+      ? 'One thing needs fixing:'
+      : `${problems.length} things need fixing:`));
+
+  const list = el('ul', 'problems__list');
+  for (const problem of problems) list.append(el('li', undefined, problem));
+  box.append(list);
+
+  // Put the messages where he is looking, rather than leaving him to
+  // wonder why Save did nothing.
+  box.scrollIntoView({ behavior: 'smooth', block: 'start' });
+}
+
+
+/* --------------------------------------------------------------------------
+   The extract / all-grain switch
+   -------------------------------------------------------------------------- */
+
+/** Show or hide the mash fields to match the chosen method. */
+export function setEditorMethod(methodId) {
+  const toggle = document.getElementById('method-toggle');
+  if (!toggle) return;
+
+  for (const option of toggle.children) {
+    option.classList.toggle('is-on', option.dataset.method === methodId);
+  }
+
+  const mash = document.getElementById('mash-block');
+  if (mash) mash.hidden = methodId !== 'all-grain';
+}
+
+
+/** Add an empty ingredient row and put the cursor in its name box. */
+export function addIngredientRow() {
+  const list = document.getElementById('ingredient-rows');
+  const row  = ingredientRowEditor();
+  list.append(row);
+  row.querySelector('[data-field="name"]').focus();
+}
+
+
+/** Add an empty fermentation stage row. */
+export function addStageRow() {
+  const list = document.getElementById('stage-rows');
+  list.append(stageRowEditor({ stage: 'secondary', days: 7, tempF: 68 }));
 }

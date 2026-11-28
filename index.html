@@ -81,7 +81,7 @@
   <div class="screen__body" id="detail-body"></div>
 
   <footer class="screen__foot screen__foot--split">
-    <button class="btn btn--quiet" data-go="editor">Edit</button>
+    <button class="btn btn--quiet" disabled title="Built in Step 6">Edit</button>
     <button class="btn btn--big" data-go="brewday">START BREW DAY</button>
     <button class="btn btn--danger" disabled title="Built in Step 6">Delete</button>
   </footer>
@@ -96,62 +96,16 @@
 
   <header class="topbar">
     <button class="btn btn--quiet" data-go="box">Cancel</button>
-    <h1 class="topbar__title">New Recipe</h1>
+    <h1 class="topbar__title" id="editor-title">New Recipe</h1>
     <span class="topbar__spacer"></span>
   </header>
 
-  <div class="screen__body">
-
-    <div class="panel">
-      <label class="field">
-        <span class="field__label">Recipe name</span>
-        <input class="field__input" type="text" placeholder="Barn Burner IPA">
-      </label>
-
-      <label class="field">
-        <span class="field__label">Style</span>
-        <select class="field__input">
-          <option>IPA</option>
-          <option>Lager</option>
-          <option>Ale</option>
-          <option>Stout</option>
-          <option>Porter</option>
-          <option>Wheat</option>
-          <option>Sour</option>
-          <option>Other</option>
-        </select>
-      </label>
-
-      <div class="field">
-        <span class="field__label">Type</span>
-        <div class="toggle">
-          <button class="toggle__opt is-on" type="button">Extract</button>
-          <button class="toggle__opt" type="button">All-grain</button>
-        </div>
-      </div>
-
-      <label class="field">
-        <span class="field__label">Batch size (US gallons)</span>
-        <input class="field__input" type="number" value="5" min="0.5" step="0.5">
-      </label>
-    </div>
-
-    <div class="panel">
-      <h2 class="panel__head">Ingredients</h2>
-      <p class="placeholder-note">
-        Add and remove ingredient rows here. Built in Step 5.
-      </p>
-    </div>
-
-    <div class="panel">
-      <h2 class="panel__head">Fermentation plan</h2>
-      <p class="placeholder-note">Stage, days and temperature. Built in Step 5.</p>
-    </div>
-
-  </div>
+  <!-- Built by ui.js from a recipe object, so the same form serves both
+       "add a new one" and (from Step 6) "change an existing one". -->
+  <div class="screen__body" id="editor-body"></div>
 
   <footer class="screen__foot">
-    <button class="btn btn--big" data-go="box">Save Recipe</button>
+    <button class="btn btn--big" id="save-recipe" type="button">Save Recipe</button>
   </footer>
 
 </section>
