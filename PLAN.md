@@ -355,14 +355,24 @@ cd "/Users/timothycooke/Claude/Brewstation Project" && git init -b main
 ### Starting the local server (every time you work)
 
 ```bash
-cd "/Users/timothycooke/Claude/Brewstation Project" && python3 -m http.server 8000
+cd "/Users/timothycooke/Claude/Brewstation Project" && python3 serve.py
 ```
 
 Leave that running and open **http://localhost:8000** in your browser. To stop the server,
 press `Control` and `C` in that terminal window.
 
-When you change a file, just reload the browser. Once the service worker exists (step 11),
-reload with `Shift` held down, which tells the browser to ignore its saved copies.
+When you change a file, just reload the browser.
+
+> **Why `serve.py` and not `python3 -m http.server`?** The built-in server never tells the
+> browser how long it may keep a file, and with no instruction browsers guess generously.
+> You then edit a `.js` file, reload, and see your OLD code with no hint anything is wrong.
+> This bit us for real in step 7. `serve.py` is the same server with one header added —
+> "do not keep this" — so a plain reload always shows what is on disk. It is a development
+> tool only; the published app wants the opposite, which is the service worker's job in
+> step 11.
+>
+> If you ever suspect you are looking at stale code anyway, a hard reload
+> (`Cmd`+`Shift`+`R`) forces the browser to re-fetch everything.
 
 ### Saving your work (end of each step)
 

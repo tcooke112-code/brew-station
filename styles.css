@@ -490,6 +490,47 @@ body {
 }
 
 /* ==========================================================================
+   THE GENERATED STEP LIST (preview on the detail screen)
+   ========================================================================== */
+
+.steplist {
+  margin: 0;
+  padding-left: 1.8rem;
+  width: 100%;
+  color: var(--cream);
+}
+
+.steplist__item {
+  padding: 0.4rem 0;
+  border-bottom: 1px solid var(--green-mid);
+}
+.steplist__item:last-child { border-bottom: none; }
+
+.steplist__title { display: block; }
+
+.steplist__marks {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.4rem;
+  margin-top: 0.3rem;
+}
+
+/* Small labels marking a step that has a timer, a target temperature, or
+   something to add part way through. */
+.tag {
+  padding: 0.15rem 0.5rem;
+  border-radius: 0.4rem;
+  border: 1px solid var(--green-mid);
+  color: var(--cream-dim);
+  font-size: 0.8rem;
+  letter-spacing: 0.04em;
+  white-space: nowrap;
+}
+
+.tag--timer { border-color: var(--green-bright); color: var(--cream); }
+.tag--add   { border-color: var(--yellow);       color: var(--yellow); }
+
+/* ==========================================================================
    THE CONFIRMATION DIALOG
    ========================================================================== */
 

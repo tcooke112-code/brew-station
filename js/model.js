@@ -134,6 +134,30 @@ export function validateRecipe(recipe) {
       if (!(recipe.mash.tempF > 0))   problems.push('Mash temperature is missing.');
       if (!(recipe.mash.minutes > 0)) problems.push('Mash time is missing.');
     }
+
+    // Without grain there is nothing to mash, and the brew-day steps would
+    // work out a strike water volume of zero gallons. The likely cause is
+    // an ingredient left on the wrong "Kind", so say that.
+    const hasGrain = Array.isArray(recipe.ingredients)
+      && recipe.ingredients.some((i) => i.kind === 'grain');
+    if (!hasGrain) {
+      problems.push(
+        'An all-grain recipe needs at least one ingredient with its Kind set '
+        + 'to "Grain" — otherwise there is nothing to mash.'
+      );
+    }
+  }
+
+  // Extract recipes need something fermentable from a tin or a bag.
+  if (recipe.method === 'extract') {
+    const hasExtract = Array.isArray(recipe.ingredients)
+      && recipe.ingredients.some((i) => i.kind === 'extract');
+    if (!hasExtract) {
+      problems.push(
+        'An extract recipe needs at least one ingredient with its Kind set '
+        + 'to "Malt extract".'
+      );
+    }
   }
 
   if (!Array.isArray(recipe.ingredients) || recipe.ingredients.length === 0) {

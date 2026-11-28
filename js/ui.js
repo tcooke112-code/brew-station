@@ -11,6 +11,7 @@ import * as storage from './storage.js';
 import {
   STYLES, METHODS, UNITS, INGREDIENT_KINDS, blankRecipe,
 } from './model.js';
+import { buildSteps } from './steps.js';
 
 
 /* --------------------------------------------------------------------------
@@ -413,11 +414,36 @@ export function renderRecipeDetail() {
     parts.push(panel('Notes', el('p', 'panel__note', recipe.notes)));
   }
 
-  /* --- Steps preview, built in Step 7 --- */
+  /* --- The generated brew-day steps --- */
+  const steps = buildSteps(recipe);
+  const list  = el('ol', 'steplist');
+
+  for (const s of steps) {
+    const item = el('li', 'steplist__item');
+    item.append(el('span', 'steplist__title', s.title));
+
+    const marks = el('span', 'steplist__marks');
+    if (s.timerMinutes) {
+      marks.append(el('span', 'tag tag--timer', `${s.timerMinutes} min timer`));
+    }
+    if (s.targetTempF) {
+      marks.append(el('span', 'tag', `${s.targetTempF}°F`));
+    }
+    if (s.additions.length) {
+      marks.append(el('span', 'tag tag--add',
+        s.additions.length === 1 ? '1 addition' : `${s.additions.length} additions`));
+    }
+    if (marks.children.length) item.append(marks);
+
+    list.append(item);
+  }
+
   parts.push(panel(
-    'Brew day steps',
-    el('p', 'placeholder-note',
-       'A preview of the generated steps. Built in Step 7.')
+    `Brew day steps — ${steps.length} of them`,
+    el('p', 'panel__note',
+       'Generated from this recipe. Water volumes and strike temperature are '
+       + 'the usual rules of thumb, so adjust to suit your kettle.'),
+    list
   ));
 
   body.replaceChildren(...parts);
