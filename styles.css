@@ -1,0 +1,162 @@
+/* ==========================================================================
+   Joel's Brew Barn — theme
+   --------------------------------------------------------------------------
+   Everything that is a COLOUR or a SIZE is named once here, at the top, and
+   used by name everywhere else. The `--name` things below are called CSS
+   custom properties, or "variables". Change one here and it changes
+   everywhere it is used — so if the green turns out too dark on the real
+   iPad, that is one edit on one line, not a hunt through the whole file.
+   ========================================================================== */
+
+:root {
+  /* --- Colours: deep green barn, John Deere yellow ------------------- */
+  --green-deepest: #0b2410;   /* the page behind everything */
+  --green-deep:    #123018;   /* panels and cards */
+  --green-mid:     #1d4a26;   /* card edges, dividers */
+  --green-bright:  #367c2b;   /* the tractor green, for accents */
+
+  --yellow:        #ffde00;   /* headings and the big buttons */
+  --yellow-dim:    #c9b000;   /* a pressed or disabled yellow */
+
+  --cream:         #f4f1e0;   /* ordinary reading text */
+  --cream-dim:     #a8a996;   /* labels and quieter text */
+
+  /* --- Type sizes: built for standing 2-3 feet from a 10in screen ----
+     These are in `rem`, which means "a multiple of the page's base size".
+     Because they are all relative to one base, the Normal / Large / Extra
+     large setting in Step 1 can scale every size at once by changing only
+     that base. ------------------------------------------------------- */
+  --size-body:     1.25rem;   /* 20px */
+  --size-label:    1rem;      /* 16px */
+  --size-card:     1.75rem;   /* 28px */
+  --size-button:   2rem;      /* 32px */
+  --size-step:     2.75rem;   /* 44px */
+  --size-timer:    5rem;      /* 80px */
+
+  /* --- Spacing ------------------------------------------------------- */
+  --gap:           1rem;
+  --gap-big:       2rem;
+  --radius:        0.75rem;
+}
+
+/* `*` means "every element". border-box makes an element's stated width
+   include its own padding and border, which is how people expect sizes to
+   work and saves a lot of arithmetic later. */
+* {
+  box-sizing: border-box;
+}
+
+html {
+  /* 16px is the browser default. The text-size setting will change THIS
+     number, and every --size-* above follows along. */
+  font-size: 16px;
+}
+
+body {
+  margin: 0;
+  min-height: 100vh;
+  background: var(--green-deepest);
+  color: var(--cream);
+  font-size: var(--size-body);
+  line-height: 1.5;
+
+  /* A deliberate list of fonts already on the device, and no web font from
+     the internet. A downloaded font is one more thing that can fail when
+     the Wi-Fi is off, and this app has to work in a barn. */
+  font-family: "Helvetica Neue", Helvetica, Arial, system-ui, sans-serif;
+
+  /* Stops iPad Safari quietly inflating text in portrait. */
+  -webkit-text-size-adjust: 100%;
+}
+
+/* --------------------------------------------------------------------------
+   Step 0 only: the proof-of-life page. Step 1 replaces this with the real
+   app shell, so nothing below here is meant to last.
+   -------------------------------------------------------------------------- */
+
+.proof {
+  min-height: 100vh;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: var(--gap-big);
+  padding: var(--gap-big);
+  text-align: center;
+}
+
+.proof h1 {
+  margin: 0;
+  color: var(--yellow);
+  font-size: var(--size-step);
+  letter-spacing: 0.02em;
+}
+
+.proof .tagline {
+  margin: 0;
+  color: var(--cream-dim);
+  font-size: var(--size-body);
+}
+
+/* A panel showing the theme colours and type sizes, so you can judge them
+   on the real screen at the real distance instead of guessing. */
+.swatches {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--gap);
+  justify-content: center;
+}
+
+.swatch {
+  width: 7rem;
+  padding: var(--gap) 0.5rem;
+  border-radius: var(--radius);
+  border: 2px solid var(--green-mid);
+  font-size: var(--size-label);
+  color: var(--cream);
+}
+
+.swatch code {
+  display: block;
+  color: var(--cream-dim);
+  font-size: 0.8rem;
+}
+
+.ruler {
+  border: 2px solid var(--green-mid);
+  border-radius: var(--radius);
+  background: var(--green-deep);
+  padding: var(--gap-big);
+  max-width: 34rem;
+  text-align: left;
+}
+
+.ruler p {
+  margin: 0 0 var(--gap);
+}
+
+.ruler .as-step   { font-size: var(--size-step);   color: var(--yellow); line-height: 1.15; }
+.ruler .as-card   { font-size: var(--size-card);   color: var(--cream); }
+.ruler .as-body   { font-size: var(--size-body);   color: var(--cream); }
+.ruler .as-label  { font-size: var(--size-label);  color: var(--cream-dim); }
+.ruler .as-timer  { font-size: var(--size-timer);  color: var(--yellow);
+                    font-variant-numeric: tabular-nums; line-height: 1; }
+
+/* The big yellow Next button, here only so you can see it at full size. */
+.btn-next {
+  font-family: inherit;
+  font-size: var(--size-button);
+  font-weight: 700;
+  color: var(--green-deepest);
+  background: var(--yellow);
+  border: none;
+  border-radius: var(--radius);
+  padding: var(--gap) var(--gap-big);
+  min-width: 14rem;
+  min-height: 4.5rem;   /* comfortably bigger than a fingertip */
+  cursor: pointer;
+}
+
+.btn-next:active {
+  background: var(--yellow-dim);
+}

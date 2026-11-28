@@ -1,0 +1,9 @@
+# macOS clutter
+.DS_Store
+
+# Joel's own recipes must never reach the public repo.
+# (They live in the browser's storage, not in files — this is belt and braces
+# in case a backup export ever gets saved into the project folder.)
+joel-recipes*.json
+my-recipes*.json
+backup*.json
