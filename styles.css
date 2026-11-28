@@ -1,162 +1,487 @@
 /* ==========================================================================
-   Joel's Brew Barn — theme
+   Joel's Brew Barn — theme and app shell
    --------------------------------------------------------------------------
-   Everything that is a COLOUR or a SIZE is named once here, at the top, and
-   used by name everywhere else. The `--name` things below are called CSS
-   custom properties, or "variables". Change one here and it changes
-   everywhere it is used — so if the green turns out too dark on the real
-   iPad, that is one edit on one line, not a hunt through the whole file.
+   Read this top block and you understand the rest. Every colour and every
+   size is named once here and used by name below, so changing the green or
+   bumping the type is one edit in one place.
    ========================================================================== */
 
 :root {
-  /* --- Colours: deep green barn, John Deere yellow ------------------- */
+  /* --- Colours: deep green barn, tractor yellow --------------------- */
   --green-deepest: #0b2410;   /* the page behind everything */
   --green-deep:    #123018;   /* panels and cards */
-  --green-mid:     #1d4a26;   /* card edges, dividers */
+  --green-mid:     #1d4a26;   /* edges and dividers */
   --green-bright:  #367c2b;   /* the tractor green, for accents */
 
   --yellow:        #ffde00;   /* headings and the big buttons */
-  --yellow-dim:    #c9b000;   /* a pressed or disabled yellow */
+  --yellow-dim:    #c9b000;   /* a pressed yellow */
 
   --cream:         #f4f1e0;   /* ordinary reading text */
   --cream-dim:     #a8a996;   /* labels and quieter text */
+  --rust:          #b4472b;   /* delete, and nothing else */
 
-  /* --- Type sizes: built for standing 2-3 feet from a 10in screen ----
-     These are in `rem`, which means "a multiple of the page's base size".
-     Because they are all relative to one base, the Normal / Large / Extra
-     large setting in Step 1 can scale every size at once by changing only
-     that base. ------------------------------------------------------- */
-  --size-body:     1.25rem;   /* 20px */
-  --size-label:    1rem;      /* 16px */
-  --size-card:     1.75rem;   /* 28px */
-  --size-button:   2rem;      /* 32px */
-  --size-step:     2.75rem;   /* 44px */
-  --size-timer:    5rem;      /* 80px */
+  /* --- Type sizes, for standing 2-3 feet from a 10in screen ---------
+     All in `rem` — a multiple of the page's base size. Because they all
+     hang off one base, the text-size setting scales every one of them by
+     changing that single number. --------------------------------------- */
+  --size-label:    1rem;      /* 16px — labels, quiet text */
+  --size-body:     1.25rem;   /* 20px — ordinary reading */
+  --size-card:     1.75rem;   /* 28px — recipe names */
+  --size-button:   2rem;      /* 32px — the NEXT button */
+  --size-step:     2.75rem;   /* 44px — brew-day step titles */
+  --size-timer:    5rem;      /* 80px — the countdown */
 
-  /* --- Spacing ------------------------------------------------------- */
+  /* --- Spacing and shape -------------------------------------------- */
   --gap:           1rem;
   --gap-big:       2rem;
   --radius:        0.75rem;
+  --touch:         3.5rem;    /* nothing tappable is smaller than this */
 }
 
-/* `*` means "every element". border-box makes an element's stated width
-   include its own padding and border, which is how people expect sizes to
-   work and saves a lot of arithmetic later. */
-* {
-  box-sizing: border-box;
-}
+* { box-sizing: border-box; }
 
 html {
-  /* 16px is the browser default. The text-size setting will change THIS
-     number, and every --size-* above follows along. */
+  /* The text-size setting changes THIS, and everything follows. */
   font-size: 16px;
 }
 
 body {
   margin: 0;
-  min-height: 100vh;
+  height: 100vh;
+  overflow: hidden;           /* each screen scrolls on its own, not the page */
   background: var(--green-deepest);
   color: var(--cream);
   font-size: var(--size-body);
   line-height: 1.5;
-
-  /* A deliberate list of fonts already on the device, and no web font from
-     the internet. A downloaded font is one more thing that can fail when
-     the Wi-Fi is off, and this app has to work in a barn. */
   font-family: "Helvetica Neue", Helvetica, Arial, system-ui, sans-serif;
-
-  /* Stops iPad Safari quietly inflating text in portrait. */
   -webkit-text-size-adjust: 100%;
 }
 
-/* --------------------------------------------------------------------------
-   Step 0 only: the proof-of-life page. Step 1 replaces this with the real
-   app shell, so nothing below here is meant to last.
-   -------------------------------------------------------------------------- */
+/* ==========================================================================
+   SCREENS
+   All five exist in the HTML at once. Only the one with `is-active` shows.
+   ========================================================================== */
 
-.proof {
-  min-height: 100vh;
+.screen {
+  display: none;
+  height: 100vh;
+  flex-direction: column;     /* top bar, then body, then footer */
+}
+
+.screen.is-active {
+  display: flex;
+}
+
+.screen__body {
+  flex: 1;                    /* take all the height the bars do not */
+  overflow-y: auto;           /* scroll inside the screen */
+  -webkit-overflow-scrolling: touch;
+  padding: var(--gap-big);
   display: flex;
   flex-direction: column;
-  align-items: center;
-  justify-content: center;
   gap: var(--gap-big);
-  padding: var(--gap-big);
+}
+
+.screen__body--centred {
+  align-items: center;
   text-align: center;
 }
 
-.proof h1 {
+/* Centring content vertically has a trap: `justify-content: center` on a
+   scrolling box pushes any overflow off the TOP of the screen, where no
+   amount of scrolling can reach it. A long step title would lose its first
+   line. `margin: auto` on a single wrapper centres it when there is room
+   and quietly falls back to top-aligned-and-scrollable when there is not. */
+.bd-stack {
+  margin: auto;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--gap-big);
+}
+
+/* ==========================================================================
+   TOP BAR
+   ========================================================================== */
+
+.topbar {
+  display: flex;
+  align-items: center;
+  gap: var(--gap);
+  padding: var(--gap) var(--gap-big);
+  background: var(--green-deep);
+  border-bottom: 2px solid var(--green-mid);
+  min-height: var(--touch);
+}
+
+.topbar__title {
+  flex: 1;
   margin: 0;
   color: var(--yellow);
-  font-size: var(--size-step);
-  letter-spacing: 0.02em;
+  font-size: var(--size-card);
+  text-align: center;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
 
-.proof .tagline {
-  margin: 0;
+/* An invisible block the same width as the back button, so the title sits
+   in the true centre instead of being pushed off to one side. */
+.topbar__spacer {
+  width: 9rem;
+  flex-shrink: 0;
+}
+
+.topbar__counter {
+  flex: 1;
+  text-align: center;
   color: var(--cream-dim);
   font-size: var(--size-body);
+  letter-spacing: 0.08em;
 }
 
-/* A panel showing the theme colours and type sizes, so you can judge them
-   on the real screen at the real distance instead of guessing. */
-.swatches {
+/* ==========================================================================
+   FOOTER
+   ========================================================================== */
+
+.screen__foot {
+  padding: var(--gap) var(--gap-big) var(--gap-big);
+  background: var(--green-deep);
+  border-top: 2px solid var(--green-mid);
   display: flex;
-  flex-wrap: wrap;
-  gap: var(--gap);
   justify-content: center;
 }
 
-.swatch {
-  width: 7rem;
-  padding: var(--gap) 0.5rem;
-  border-radius: var(--radius);
-  border: 2px solid var(--green-mid);
-  font-size: var(--size-label);
-  color: var(--cream);
+.screen__foot--split {
+  justify-content: space-between;
+  align-items: center;
+  gap: var(--gap);
 }
 
-.swatch code {
-  display: block;
-  color: var(--cream-dim);
-  font-size: 0.8rem;
+.screen__foot--brewday {
+  gap: var(--gap);
 }
 
-.ruler {
-  border: 2px solid var(--green-mid);
-  border-radius: var(--radius);
-  background: var(--green-deep);
-  padding: var(--gap-big);
-  max-width: 34rem;
-  text-align: left;
-}
+/* ==========================================================================
+   BUTTONS
+   ========================================================================== */
 
-.ruler p {
-  margin: 0 0 var(--gap);
-}
-
-.ruler .as-step   { font-size: var(--size-step);   color: var(--yellow); line-height: 1.15; }
-.ruler .as-card   { font-size: var(--size-card);   color: var(--cream); }
-.ruler .as-body   { font-size: var(--size-body);   color: var(--cream); }
-.ruler .as-label  { font-size: var(--size-label);  color: var(--cream-dim); }
-.ruler .as-timer  { font-size: var(--size-timer);  color: var(--yellow);
-                    font-variant-numeric: tabular-nums; line-height: 1; }
-
-/* The big yellow Next button, here only so you can see it at full size. */
-.btn-next {
+.btn {
   font-family: inherit;
-  font-size: var(--size-button);
+  font-size: var(--size-body);
   font-weight: 700;
-  color: var(--green-deepest);
-  background: var(--yellow);
-  border: none;
   border-radius: var(--radius);
-  padding: var(--gap) var(--gap-big);
-  min-width: 14rem;
-  min-height: 4.5rem;   /* comfortably bigger than a fingertip */
+  border: 2px solid transparent;
+  min-height: var(--touch);
+  padding: 0 var(--gap-big);
   cursor: pointer;
 }
 
-.btn-next:active {
-  background: var(--yellow-dim);
+.btn--quiet {
+  background: transparent;
+  color: var(--cream);
+  border-color: var(--green-mid);
+}
+.btn--quiet:active { background: var(--green-mid); }
+.btn--quiet:disabled { color: var(--cream-dim); opacity: 0.5; cursor: default; }
+
+.btn--big {
+  background: var(--yellow);
+  color: var(--green-deepest);
+  font-size: var(--size-button);
+  min-height: 4.5rem;
+  min-width: 16rem;
+}
+.btn--big:active { background: var(--yellow-dim); }
+
+.btn--danger {
+  background: transparent;
+  color: var(--rust);
+  border-color: var(--rust);
+}
+.btn--danger:active { background: var(--rust); color: var(--cream); }
+
+/* The two brew-day buttons. NEXT is deliberately much bigger than BACK:
+   Next is pressed fifteen times a brew day, Back is a correction. */
+.btn--next {
+  flex: 3;
+  background: var(--yellow);
+  color: var(--green-deepest);
+  font-size: var(--size-button);
+  min-height: 5.5rem;
+  letter-spacing: 0.05em;
+}
+.btn--next:active { background: var(--yellow-dim); }
+
+.btn--back {
+  flex: 1;
+  background: transparent;
+  color: var(--cream);
+  border-color: var(--green-mid);
+  min-height: 5.5rem;
+}
+.btn--back:active { background: var(--green-mid); }
+
+/* ==========================================================================
+   RECIPE BOX — filters, search, cards
+   ========================================================================== */
+
+.filters {
+  display: flex;
+  flex-wrap: wrap;            /* nine buttons wrap onto two rows. By design. */
+  gap: 0.5rem;
+}
+
+.chip {
+  font-family: inherit;
+  font-size: var(--size-body);
+  background: transparent;
+  color: var(--cream);
+  border: 2px solid var(--green-mid);
+  border-radius: var(--radius);
+  min-height: var(--touch);
+  padding: 0 var(--gap);
+  cursor: pointer;
+}
+
+.chip.is-on {
+  background: var(--yellow);
+  color: var(--green-deepest);
+  border-color: var(--yellow);
+  font-weight: 700;
+}
+
+.search {
+  font-family: inherit;
+  font-size: var(--size-body);
+  width: 100%;
+  min-height: var(--touch);
+  padding: 0 var(--gap);
+  color: var(--cream);
+  background: var(--green-deep);
+  border: 2px solid var(--green-mid);
+  border-radius: var(--radius);
+}
+.search::placeholder { color: var(--cream-dim); }
+
+.cards {
+  display: grid;
+  /* "as many columns as fit, each at least 20rem wide" — one column on the
+     iPad in portrait, two or three on a laptop, with no extra code. */
+  grid-template-columns: repeat(auto-fill, minmax(20rem, 1fr));
+  gap: var(--gap);
+}
+
+.card {
+  font-family: inherit;
+  text-align: left;
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+  padding: var(--gap-big);
+  background: var(--green-deep);
+  border: 2px solid var(--green-mid);
+  border-radius: var(--radius);
+  cursor: pointer;
+  color: var(--cream);
+}
+.card:active { border-color: var(--yellow); }
+
+.card__name {
+  color: var(--yellow);
+  font-size: var(--size-card);
+  font-weight: 700;
+  line-height: 1.2;
+}
+
+.card__meta {
+  display: flex;
+  align-items: center;
+  gap: var(--gap);
+  color: var(--cream-dim);
+  font-size: var(--size-label);
+}
+
+.badge {
+  background: var(--green-bright);
+  color: var(--cream);
+  border-radius: 0.4rem;
+  padding: 0.2rem 0.6rem;
+  font-size: 0.85rem;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+}
+.badge--alt { background: var(--green-mid); }
+
+/* ==========================================================================
+   PANELS AND FORM FIELDS
+   ========================================================================== */
+
+.panel {
+  background: var(--green-deep);
+  border: 2px solid var(--green-mid);
+  border-radius: var(--radius);
+  padding: var(--gap-big);
+  display: flex;
+  flex-direction: column;
+  gap: var(--gap);
+  align-items: flex-start;
+}
+
+.panel__head {
+  margin: 0;
+  color: var(--yellow);
+  font-size: var(--size-body);
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+.panel__note {
+  margin: 0;
+  color: var(--cream);
+  font-size: var(--size-label);
+}
+
+.field {
+  display: flex;
+  flex-direction: column;
+  gap: 0.4rem;
+  width: 100%;
+}
+
+.field__label {
+  color: var(--cream-dim);
+  font-size: var(--size-label);
+  letter-spacing: 0.04em;
+}
+
+.field__input {
+  font-family: inherit;
+  font-size: var(--size-body);
+  width: 100%;
+  min-height: var(--touch);
+  padding: 0 var(--gap);
+  color: var(--cream);
+  background: var(--green-deepest);
+  border: 2px solid var(--green-mid);
+  border-radius: var(--radius);
+}
+
+/* A row of buttons where exactly one is chosen. */
+.toggle {
+  display: flex;
+  gap: 0.5rem;
+  flex-wrap: wrap;
+}
+.toggle--wide { width: 100%; }
+
+.toggle__opt {
+  font-family: inherit;
+  font-size: var(--size-body);
+  flex: 1;
+  min-width: 8rem;
+  min-height: var(--touch);
+  background: transparent;
+  color: var(--cream);
+  border: 2px solid var(--green-mid);
+  border-radius: var(--radius);
+  cursor: pointer;
+}
+.toggle__opt.is-on {
+  background: var(--yellow);
+  color: var(--green-deepest);
+  border-color: var(--yellow);
+  font-weight: 700;
+}
+
+/* Scaffolding notes. Every one of these disappears as its step is built —
+   when none are left, the shell is fully filled in. */
+.placeholder-note {
+  margin: 0;
+  color: var(--cream-dim);
+  font-size: var(--size-label);
+  font-style: italic;
+}
+
+/* ==========================================================================
+   BREW DAY
+   ========================================================================== */
+
+.bd-title {
+  margin: 0;
+  max-width: 24ch;            /* short lines are easier to read at a glance */
+  color: var(--yellow);
+  font-size: var(--size-step);
+  line-height: 1.15;
+}
+
+.bd-detail {
+  margin: 0;
+  max-width: 40ch;
+  color: var(--cream);
+  font-size: var(--size-body);
+}
+
+.bd-temp {
+  display: flex;
+  align-items: baseline;
+  gap: var(--gap);
+  padding: var(--gap) var(--gap-big);
+  border: 2px solid var(--green-bright);
+  border-radius: var(--radius);
+  background: var(--green-deep);
+}
+.bd-temp__label {
+  color: var(--cream-dim);
+  font-size: var(--size-label);
+  letter-spacing: 0.1em;
+}
+.bd-temp__value {
+  color: var(--cream);
+  font-size: var(--size-card);
+  font-weight: 700;
+}
+
+.bd-timer {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--gap);
+  padding: var(--gap-big);
+  background: var(--green-deep);
+  border: 2px solid var(--green-mid);
+  border-radius: var(--radius);
+}
+
+.bd-timer__clock {
+  color: var(--yellow);
+  font-size: var(--size-timer);
+  font-weight: 700;
+  line-height: 1;
+  /* Makes every digit the same width, so the countdown does not jiggle
+     as the numbers change. */
+  font-variant-numeric: tabular-nums;
+}
+
+.bd-timer__controls {
+  display: flex;
+  gap: var(--gap);
+}
+
+/* ==========================================================================
+   NARROW SCREENS (phones, and the iPad held upright)
+   ========================================================================== */
+
+@media (max-width: 40rem) {
+  .screen__body { padding: var(--gap); gap: var(--gap); }
+  .topbar       { padding: 0.5rem var(--gap); }
+  .topbar__spacer { display: none; }
+  /* Otherwise "Joel's Brew Barn" gets squeezed by the Settings button and
+     truncates to "Joel's Brew B...". */
+  .topbar__title { font-size: var(--size-body); }
+  .panel        { padding: var(--gap); }
+  .btn--big     { min-width: 0; width: 100%; }
+  .screen__foot { padding: var(--gap); }
+  .screen__foot--split { flex-wrap: wrap; }
+  .screen__foot--split .btn--big { order: -1; }
 }

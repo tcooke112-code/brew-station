@@ -1,77 +1,316 @@
 <!doctype html>
 <!-- ==========================================================================
-     Joel's Brew Barn — Step 0: proof of life
+     Joel's Brew Barn — Step 1: the app shell
      --------------------------------------------------------------------------
-     This page exists to prove four things work before we build anything real:
-       1. the local server is serving the folder,
-       2. index.html loads,
-       3. styles.css loads (if it did not, this page would be black on white),
-       4. the theme and the type sizes are readable at arm's length.
+     All five screens live in this one file, stacked on top of each other.
+     Only one is visible at a time: the one carrying the class "is-active".
+     js/app.js does the swapping.
 
-     Step 1 replaces the whole <body> with the real five-screen app shell.
+     This is called a single-page app. The alternative — a separate .html file
+     per screen — would make the browser fetch a new page on every tap, which
+     is slow and loses whatever was on screen. Keeping all five here means
+     switching screens is instant and nothing is lost, which matters when
+     Joel is mid-boil.
+
+     Everything below is EMPTY SCAFFOLDING. The placeholder content is there
+     so you can see the shape and judge the sizes; real recipes arrive in
+     Step 2 and after.
      ========================================================================== -->
 <html lang="en">
 <head>
   <meta charset="utf-8">
-
-  <!-- Tells a phone or iPad to use its real width instead of pretending to be
-       a desktop and shrinking everything. Without this line the app looks
-       tiny on the iPad. -->
   <meta name="viewport" content="width=device-width, initial-scale=1">
-
-  <!-- Colours the browser's own bars to match the app on iPad and Android. -->
   <meta name="theme-color" content="#0b2410">
-
   <title>Joel's Brew Barn</title>
   <link rel="stylesheet" href="styles.css">
 </head>
 
 <body>
-  <main class="proof">
 
-    <h1>Joel's Brew Barn</h1>
-    <p class="tagline">Step 0 &middot; the server works, the page loads, the theme loads.</p>
+<!-- ======================================================================
+     SCREEN 1 — RECIPE BOX (the home screen)
+     ====================================================================== -->
+<section class="screen is-active" id="screen-box">
 
-    <!-- The theme colours, so you can judge them on a real screen. -->
-    <section class="swatches" aria-label="Theme colours">
-      <div class="swatch" style="background: var(--green-deepest)">
-        Page<code>#0b2410</code>
-      </div>
-      <div class="swatch" style="background: var(--green-deep)">
-        Panel<code>#123018</code>
-      </div>
-      <div class="swatch" style="background: var(--green-bright)">
-        Accent<code>#367c2b</code>
-      </div>
-      <div class="swatch" style="background: var(--yellow); color: #0b2410">
-        Yellow<code style="color:#123018">#ffde00</code>
-      </div>
-    </section>
+  <header class="topbar">
+    <h1 class="topbar__title">Joel's Brew Barn</h1>
+    <button class="btn btn--quiet" data-go="settings">Settings</button>
+  </header>
 
-    <!-- Every type size the app will use, labelled. Stand back from the
-         screen and read this panel: if anything here is hard to read, the
-         sizes change now rather than after the whole app is built. -->
-    <section class="ruler" aria-label="Type sizes at real size">
-      <p class="as-label">BREW DAY STEP TITLE &mdash; 44px</p>
-      <p class="as-step">Mash in &mdash; add the grain and stir</p>
+  <div class="screen__body">
 
-      <p class="as-label">TIMER COUNTDOWN &mdash; 80px</p>
-      <p class="as-timer">59:12</p>
+    <!-- Nine filter buttons. They wrap onto two rows on a narrow screen,
+         which is deliberate: buttons big enough for a wet hand matter more
+         than fitting on one line. -->
+    <div class="filters" role="group" aria-label="Filter by style">
+      <button class="chip is-on" data-filter="all">All</button>
+      <button class="chip" data-filter="ipa">IPA</button>
+      <button class="chip" data-filter="lager">Lager</button>
+      <button class="chip" data-filter="ale">Ale</button>
+      <button class="chip" data-filter="stout">Stout</button>
+      <button class="chip" data-filter="porter">Porter</button>
+      <button class="chip" data-filter="wheat">Wheat</button>
+      <button class="chip" data-filter="sour">Sour</button>
+      <button class="chip" data-filter="other">Other</button>
+    </div>
 
-      <p class="as-label">RECIPE NAME ON A CARD &mdash; 28px</p>
-      <p class="as-card">Barn Burner IPA</p>
+    <input class="search" type="search" id="search" placeholder="Search recipes by name">
 
-      <p class="as-label">ORDINARY READING TEXT &mdash; 20px</p>
-      <p class="as-body">
-        Heat 3 gallons of water to 162&deg;F, then stir in 11 pounds of grain.
-        Hold the mash at 152&deg;F for 60 minutes.
+    <!-- Step 3 fills this from real stored recipes. These two cards are
+         hand-written placeholders so the layout can be judged. -->
+    <div class="cards" id="recipe-cards">
+
+      <button class="card" data-go="detail">
+        <span class="card__name">Barn Burner IPA</span>
+        <span class="card__meta">
+          <span class="badge">ALL-GRAIN</span>
+          <span>IPA &middot; 5 gal</span>
+        </span>
+      </button>
+
+      <button class="card" data-go="detail">
+        <span class="card__name">Red Barn Porter</span>
+        <span class="card__meta">
+          <span class="badge badge--alt">EXTRACT</span>
+          <span>Porter &middot; 5 gal</span>
+        </span>
+      </button>
+
+      <p class="placeholder-note">
+        Placeholder cards. Step 2 builds the storage, Step 3 fills this list
+        from it.
       </p>
 
-      <p class="as-label">LABELS AND QUIET TEXT &mdash; 16px</p>
-    </section>
+    </div>
+  </div>
 
-    <button class="btn-next" type="button">NEXT</button>
+  <footer class="screen__foot">
+    <button class="btn btn--big" data-go="editor">+ New Recipe</button>
+  </footer>
 
-  </main>
+</section>
+
+
+<!-- ======================================================================
+     SCREEN 2 — RECIPE DETAIL (read before you brew)
+     ====================================================================== -->
+<section class="screen" id="screen-detail">
+
+  <header class="topbar">
+    <button class="btn btn--quiet" data-go="box">&larr; Recipe Box</button>
+    <h1 class="topbar__title">Barn Burner IPA</h1>
+    <span class="topbar__spacer"></span>
+  </header>
+
+  <div class="screen__body">
+
+    <div class="panel">
+      <h2 class="panel__head">Ingredients</h2>
+      <p class="placeholder-note">
+        The ingredient table goes here &mdash; amount, unit, name, and when it
+        goes in. Built in Step 4.
+      </p>
+    </div>
+
+    <div class="panel">
+      <h2 class="panel__head">Mash &amp; boil</h2>
+      <p class="placeholder-note">Mash 152&deg;F for 60 min &middot; boil 60 min.</p>
+    </div>
+
+    <div class="panel">
+      <h2 class="panel__head">Fermentation plan</h2>
+      <p class="placeholder-note">Primary 14 days at 68&deg;F.</p>
+    </div>
+
+    <div class="panel">
+      <h2 class="panel__head">Brew day steps</h2>
+      <p class="placeholder-note">
+        A preview of the generated steps. Built in Step 7.
+      </p>
+    </div>
+
+  </div>
+
+  <footer class="screen__foot screen__foot--split">
+    <button class="btn btn--quiet" data-go="editor">Edit</button>
+    <button class="btn btn--big" data-go="brewday">START BREW DAY</button>
+    <button class="btn btn--danger">Delete</button>
+  </footer>
+
+</section>
+
+
+<!-- ======================================================================
+     SCREEN 3 — RECIPE EDITOR (add or change a recipe)
+     ====================================================================== -->
+<section class="screen" id="screen-editor">
+
+  <header class="topbar">
+    <button class="btn btn--quiet" data-go="box">Cancel</button>
+    <h1 class="topbar__title">New Recipe</h1>
+    <span class="topbar__spacer"></span>
+  </header>
+
+  <div class="screen__body">
+
+    <div class="panel">
+      <label class="field">
+        <span class="field__label">Recipe name</span>
+        <input class="field__input" type="text" placeholder="Barn Burner IPA">
+      </label>
+
+      <label class="field">
+        <span class="field__label">Style</span>
+        <select class="field__input">
+          <option>IPA</option>
+          <option>Lager</option>
+          <option>Ale</option>
+          <option>Stout</option>
+          <option>Porter</option>
+          <option>Wheat</option>
+          <option>Sour</option>
+          <option>Other</option>
+        </select>
+      </label>
+
+      <div class="field">
+        <span class="field__label">Type</span>
+        <div class="toggle">
+          <button class="toggle__opt is-on" type="button">Extract</button>
+          <button class="toggle__opt" type="button">All-grain</button>
+        </div>
+      </div>
+
+      <label class="field">
+        <span class="field__label">Batch size (US gallons)</span>
+        <input class="field__input" type="number" value="5" min="0.5" step="0.5">
+      </label>
+    </div>
+
+    <div class="panel">
+      <h2 class="panel__head">Ingredients</h2>
+      <p class="placeholder-note">
+        Add and remove ingredient rows here. Built in Step 5.
+      </p>
+    </div>
+
+    <div class="panel">
+      <h2 class="panel__head">Fermentation plan</h2>
+      <p class="placeholder-note">Stage, days and temperature. Built in Step 5.</p>
+    </div>
+
+  </div>
+
+  <footer class="screen__foot">
+    <button class="btn btn--big" data-go="box">Save Recipe</button>
+  </footer>
+
+</section>
+
+
+<!-- ======================================================================
+     SCREEN 4 — BREW DAY (one step per screen)
+     ====================================================================== -->
+<section class="screen screen--brewday" id="screen-brewday">
+
+  <header class="topbar">
+    <button class="btn btn--quiet" data-go="detail">Exit</button>
+    <span class="topbar__counter" id="bd-counter">Step 4 of 17</span>
+    <span class="topbar__spacer"></span>
+  </header>
+
+  <div class="screen__body screen__body--centred">
+   <div class="bd-stack">
+
+    <h2 class="bd-title" id="bd-title">Mash in &mdash; add the grain and stir</h2>
+
+    <p class="bd-detail" id="bd-detail">
+      Stir in 11 pounds of grain a little at a time so it does not clump.
+      Check for dough balls before you close the lid.
+    </p>
+
+    <div class="bd-temp" id="bd-temp">
+      <span class="bd-temp__label">TARGET</span>
+      <span class="bd-temp__value">152&deg;F</span>
+    </div>
+
+    <!-- The timer panel only appears on steps that have a timer. This is a
+         still picture of it; Step 9 makes it tick. -->
+    <div class="bd-timer">
+      <div class="bd-timer__clock">59:12</div>
+      <div class="bd-timer__controls">
+        <button class="btn btn--quiet" type="button">Start</button>
+        <button class="btn btn--quiet" type="button">Pause</button>
+        <button class="btn btn--quiet" type="button">Reset</button>
+      </div>
+      <p class="placeholder-note">Timers start ticking in Step 9.</p>
+    </div>
+
+   </div>
+  </div>
+
+  <footer class="screen__foot screen__foot--brewday">
+    <button class="btn btn--back" id="bd-back" type="button">BACK</button>
+    <button class="btn btn--next" id="bd-next" type="button">NEXT</button>
+  </footer>
+
+</section>
+
+
+<!-- ======================================================================
+     SCREEN 5 — SETTINGS AND BACKUP
+     ====================================================================== -->
+<section class="screen" id="screen-settings">
+
+  <header class="topbar">
+    <button class="btn btn--quiet" data-go="box">&larr; Recipe Box</button>
+    <h1 class="topbar__title">Settings</h1>
+    <span class="topbar__spacer"></span>
+  </header>
+
+  <div class="screen__body">
+
+    <div class="panel">
+      <h2 class="panel__head">Text size</h2>
+      <p class="panel__note">
+        Try these from where you will actually stand. This one works already.
+      </p>
+      <div class="toggle toggle--wide" id="text-size">
+        <button class="toggle__opt is-on" type="button" data-size="16">Normal</button>
+        <button class="toggle__opt" type="button" data-size="19">Large</button>
+        <button class="toggle__opt" type="button" data-size="22">Extra large</button>
+      </div>
+    </div>
+
+    <div class="panel">
+      <h2 class="panel__head">Sound</h2>
+      <p class="panel__note">
+        Browsers refuse to play sound until you have tapped something, so this
+        tap is what arms the timer alarms &mdash; and lets you check the volume.
+      </p>
+      <button class="btn btn--quiet" type="button" disabled>Test the alarm</button>
+      <p class="placeholder-note">Built in Step 9.</p>
+    </div>
+
+    <div class="panel">
+      <h2 class="panel__head">Backup</h2>
+      <p class="panel__note">
+        Export writes every recipe to one file. Import reads it back on
+        another device.
+      </p>
+      <button class="btn btn--quiet" type="button" disabled>Export all recipes</button>
+      <button class="btn btn--quiet" type="button" disabled>Import from a file</button>
+      <p class="placeholder-note">Built in Step 10.</p>
+    </div>
+
+  </div>
+
+</section>
+
+<!-- type="module" lets this file use `import` later, when we split storage
+     out into its own file. It is also why the app needs a local server
+     rather than a double-clicked file. -->
+<script type="module" src="js/app.js"></script>
+
 </body>
 </html>
