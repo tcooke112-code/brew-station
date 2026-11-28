@@ -490,6 +490,50 @@ body {
 }
 
 /* ==========================================================================
+   THE CONFIRMATION DIALOG
+   ========================================================================== */
+
+.confirm {
+  width: min(32rem, calc(100vw - 2 * var(--gap)));
+  padding: var(--gap-big);
+  color: var(--cream);
+  background: var(--green-deep);
+  border: 2px solid var(--rust);
+  border-radius: var(--radius);
+}
+
+/* ::backdrop is the dimmed area behind a <dialog>. The browser makes it;
+   this just colours it. */
+.confirm::backdrop {
+  background: rgb(0 0 0 / 0.6);
+}
+
+.confirm__title {
+  margin: 0 0 var(--gap);
+  color: var(--yellow);
+  font-size: var(--size-card);
+}
+
+.confirm__body {
+  margin: 0 0 var(--gap-big);
+  font-size: var(--size-body);
+}
+
+.confirm__buttons {
+  display: flex;
+  gap: var(--gap);
+  justify-content: flex-end;
+  flex-wrap: wrap;
+}
+
+/* In the dialog the destructive button is the filled one, because here it
+   is the thing being asked about rather than a quiet option on a toolbar. */
+.confirm__buttons .btn--danger {
+  background: var(--rust);
+  color: var(--cream);
+}
+
+/* ==========================================================================
    THE EDITOR
    ========================================================================== */
 

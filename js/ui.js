@@ -836,3 +836,77 @@ export function addStageRow() {
   const list = document.getElementById('stage-rows');
   list.append(stageRowEditor({ stage: 'secondary', days: 7, tempF: 68 }));
 }
+
+
+/* ==========================================================================
+   THE CONFIRMATION DIALOG
+   --------------------------------------------------------------------------
+   Asking "are you sure?" before anything that cannot be undone.
+
+   The browser has its own confirm() popup, which would have been one line.
+   This is used instead for two reasons: the native one renders in small
+   system text, which is exactly wrong for a screen meant to be read from
+   three feet away, and on an iPad home-screen app it looks like the web
+   page has broken out of the app. A themed dialog stays in the app's own
+   voice and type size.
+   ========================================================================== */
+
+/**
+ * Ask the brewer to confirm something.
+ *
+ * Returns a PROMISE — a value that is not ready yet. The caller writes
+ * `await askConfirm(...)` and the next line does not run until he has
+ * answered. That reads top-to-bottom like ordinary instructions, instead
+ * of scattering the "what happens next" into a callback.
+ *
+ * @param {object} options
+ * @param {string} options.title
+ * @param {string} options.body
+ * @param {string} [options.confirmLabel]
+ * @param {string} [options.cancelLabel]
+ * @returns {Promise<boolean>} true if he confirmed
+ */
+export function askConfirm({ title, body, confirmLabel = 'Delete', cancelLabel = 'Keep it' }) {
+  const dialog = document.getElementById('confirm-dialog');
+  const yes    = document.getElementById('confirm-yes');
+  const no     = document.getElementById('confirm-no');
+
+  document.getElementById('confirm-title').textContent = title;
+  document.getElementById('confirm-body').textContent  = body;
+  yes.textContent = confirmLabel;
+  no.textContent  = cancelLabel;
+
+  return new Promise((resolve) => {
+
+    function finish(answer) {
+      // Tidy up after ourselves, so the next question does not inherit
+      // this one's handlers and fire twice.
+      yes.removeEventListener('click', onYes);
+      no.removeEventListener('click', onNo);
+      dialog.removeEventListener('close', onClose);
+      dialog.close();
+      resolve(answer);
+    }
+
+    const onYes   = () => finish(true);
+    const onNo    = () => finish(false);
+    // Escape, or tapping outside, counts as "no". The safe answer is
+    // always the one that changes nothing.
+    const onClose = () => finish(false);
+
+    yes.addEventListener('click', onYes);
+    no.addEventListener('click', onNo);
+    dialog.addEventListener('close', onClose);
+
+    dialog.showModal();
+
+    // Start on the safe button, so a stray Enter keeps the recipe.
+    no.focus();
+  });
+}
+
+
+/** Forget which recipe was being looked at — after deleting it, say. */
+export function clearSelectedRecipe() {
+  selectedId = null;
+}

@@ -81,9 +81,9 @@
   <div class="screen__body" id="detail-body"></div>
 
   <footer class="screen__foot screen__foot--split">
-    <button class="btn btn--quiet" disabled title="Built in Step 6">Edit</button>
+    <button class="btn btn--quiet" id="edit-recipe" type="button">Edit</button>
     <button class="btn btn--big" data-go="brewday">START BREW DAY</button>
-    <button class="btn btn--danger" disabled title="Built in Step 6">Delete</button>
+    <button class="btn btn--danger" id="delete-recipe" type="button">Delete</button>
   </footer>
 
 </section>
@@ -95,7 +95,7 @@
 <section class="screen" id="screen-editor">
 
   <header class="topbar">
-    <button class="btn btn--quiet" data-go="box">Cancel</button>
+    <button class="btn btn--quiet" id="cancel-edit" type="button">Cancel</button>
     <h1 class="topbar__title" id="editor-title">New Recipe</h1>
     <span class="topbar__spacer"></span>
   </header>
@@ -209,6 +209,26 @@
   </div>
 
 </section>
+
+<!-- ======================================================================
+     THE CONFIRMATION DIALOG
+     ----------------------------------------------------------------------
+     Used before anything that cannot be undone. A <dialog> is a real HTML
+     element: the browser handles putting it on top, dimming what is
+     behind, trapping the keyboard inside it and closing on Escape, so none
+     of that has to be written by hand.
+
+     It exists once here and is reused, rather than being built fresh each
+     time something needs confirming.
+     ====================================================================== -->
+<dialog class="confirm" id="confirm-dialog">
+  <h2 class="confirm__title" id="confirm-title">Are you sure?</h2>
+  <p class="confirm__body" id="confirm-body"></p>
+  <div class="confirm__buttons">
+    <button class="btn btn--quiet" id="confirm-no" type="button">Keep it</button>
+    <button class="btn btn--danger" id="confirm-yes" type="button">Delete</button>
+  </div>
+</dialog>
 
 <!-- type="module" lets this file use `import` later, when we split storage
      out into its own file. It is also why the app needs a local server

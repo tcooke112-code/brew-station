@@ -159,10 +159,63 @@ applyTextSize(storage.getSettings().textSize ?? 16);
 
 
 /* --------------------------------------------------------------------------
+   Editing an existing recipe
+   --------------------------------------------------------------------------
+   The same form as "+ New Recipe", handed a recipe to start from instead
+   of a blank one. That is the whole difference.
+   -------------------------------------------------------------------------- */
+
+document.getElementById('edit-recipe').addEventListener('click', () => {
+  const recipe = ui.getSelectedRecipe();
+  if (!recipe) return;
+
+  ui.renderEditor(recipe);
+  showScreen('editor');
+});
+
+
+/* --------------------------------------------------------------------------
+   Deleting a recipe
+   --------------------------------------------------------------------------
+   `async` marks a function that waits for something part way through, and
+   `await` is where it waits. Here it waits for the brewer to answer the
+   dialog before going any further.
+   -------------------------------------------------------------------------- */
+
+document.getElementById('delete-recipe').addEventListener('click', async () => {
+  const recipe = ui.getSelectedRecipe();
+  if (!recipe) return;
+
+  const sure = await ui.askConfirm({
+    title: `Delete "${recipe.name}"?`,
+    body:  'This cannot be undone. If you have a backup file, it can be '
+         + 'imported again from Settings.',
+    confirmLabel: 'Delete it',
+    cancelLabel:  'Keep it',
+  });
+
+  if (!sure) return;
+
+  storage.deleteRecipe(recipe.id);
+  ui.clearSelectedRecipe();
+  ui.renderRecipeBox();
+  showScreen('box');
+});
+
+
+/* --------------------------------------------------------------------------
    Saving a recipe
    --------------------------------------------------------------------------
    The one place where what is on screen becomes what is stored.
    -------------------------------------------------------------------------- */
+
+/* Cancel goes back where he came from: to the recipe if he was editing
+   one, to the list if he was adding a new one. Always landing on the list
+   would make "Edit, then change my mind" lose his place. */
+document.getElementById('cancel-edit').addEventListener('click', () => {
+  showScreen(ui.getEditingId() ? 'detail' : 'box');
+});
+
 
 document.getElementById('save-recipe').addEventListener('click', () => {
   const draft    = ui.readEditor();
