@@ -65,8 +65,14 @@ export async function armSound() {
        Feature-detected, because only newer Safari has it. Where it is
        missing the alarm still works, just not on silent — which is why the
        Settings screen warns about the switch as well. */
-    if (navigator.audioSession) {
-      navigator.audioSession.type = 'playback';
+    try {
+      if (navigator.audioSession) {
+        navigator.audioSession.type = 'playback';
+      }
+    } catch (err) {
+      // Its own guard on purpose. This is a nice-to-have; if setting it
+      // ever throws, the alarm must still arm and sound as it did before.
+      console.warn('Could not set the audio session type.', err);
     }
 
     if (!audio) {

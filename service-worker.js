@@ -38,9 +38,9 @@
    nothing on screen explaining why.
    ========================================================================== */
 
-/* v3: Large is now the default text size, and the alarm declares itself as
+/* v4: Large is now the default text size, and the alarm declares itself as
    media playback so it sounds through an iPhone's silent switch. */
-const CACHE_NAME = 'brew-barn-v3';
+const CACHE_NAME = 'brew-barn-v4';
 
 /* Everything the app needs to start. If a file is missing from this list,
    the app will work online and break offline, which is the worst way for
