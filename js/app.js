@@ -16,6 +16,8 @@
 import * as storage from './storage.js';
 import * as model   from './model.js';
 import * as ui      from './ui.js';
+import * as brewday from './brewday.js';
+import * as timer   from './timer.js';
 
 /* The five screens, by the short name used in the HTML's data-go="..." */
 const SCREENS = {
@@ -97,6 +99,18 @@ document.addEventListener('click', (event) => {
   // --- "Show all recipes", offered when a filter matches nothing ---
   if (event.target.closest('#clear-filters')) {
     ui.clearFilters();
+    return;
+  }
+
+  // --- The resume banner ---
+  if (event.target.closest('#resume-brewday')) {
+    const saved = brewday.savedBrewDay();
+    if (saved) beginBrewDay(saved.recipe, saved.stepIndex, saved.startedAt);
+    return;
+  }
+
+  if (event.target.closest('#discard-brewday')) {
+    discardBrewDay();
     return;
   }
 
@@ -199,6 +213,8 @@ document.getElementById('delete-recipe').addEventListener('click', async () => {
   storage.deleteRecipe(recipe.id);
   ui.clearSelectedRecipe();
   ui.renderRecipeBox();
+  // Deleting the recipe also removed any brew day saved against it.
+  refreshResumeBanner();
   showScreen('box');
 });
 
@@ -262,37 +278,163 @@ document.getElementById('search').addEventListener('input', (event) => {
 ui.renderFilters();
 ui.renderRecipeBox();
 
+// If a brew day was left part way through — the lid closed, the battery
+// died, Safari threw the page away — offer to pick it up.
+refreshResumeBanner();
+
 
 /* --------------------------------------------------------------------------
-   Brew day Next and Back
-   --------------------------------------------------------------------------
-   A pretend 17-step walk, so the buttons do something visible today. Step 8
-   replaces this with the real generated step list and the resume logic.
+   Brew day
    -------------------------------------------------------------------------- */
 
-const FAKE_TOTAL = 17;
-let fakeStep = 4;
-
-function paintFakeStep() {
-  document.getElementById('bd-counter').textContent =
-    `Step ${fakeStep} of ${FAKE_TOTAL}`;
-
-  // Greyed out rather than hidden: a button that vanishes moves everything
-  // next to it, and a moving target is the last thing you want under a
-  // wet hand.
-  document.getElementById('bd-back').disabled = (fakeStep === 1);
-  document.getElementById('bd-next').disabled = (fakeStep === FAKE_TOTAL);
+/** Draw the resume banner to match whatever is saved. */
+function refreshResumeBanner() {
+  ui.renderResumeBanner(brewday.savedBrewDay());
 }
 
-document.getElementById('bd-next').addEventListener('click', () => {
-  if (fakeStep < FAKE_TOTAL) { fakeStep++; paintFakeStep(); }
+
+/** Open brew day for a recipe, warning first if another is unfinished. */
+async function beginBrewDay(recipe, startAt = 0, startedAt = null) {
+  const saved = brewday.savedBrewDay();
+
+  // Starting a second brew day would silently throw away the first one's
+  // place, so ask. Two fermenters means two brew days is a real thing he
+  // might try.
+  if (saved && saved.recipe.id !== recipe.id && startAt === 0) {
+    const sure = await ui.askConfirm({
+      title: 'Another brew day is unfinished',
+      body:  `${saved.recipe.name} is still at step ${saved.stepIndex + 1} of `
+           + `${saved.total}. Starting ${recipe.name} will forget that place.`,
+      confirmLabel: `Start ${recipe.name}`,
+      cancelLabel:  'Keep the old one',
+    });
+    if (!sure) return;
+  }
+
+  brewday.startBrewDay(recipe, startAt, startedAt);
+  showScreen('brewday');
+}
+
+
+/** Throw away a saved brew day, after asking. */
+async function discardBrewDay() {
+  const saved = brewday.savedBrewDay();
+  if (!saved) return;
+
+  const sure = await ui.askConfirm({
+    title: `Discard the brew day for "${saved.recipe.name}"?`,
+    body:  `It is at step ${saved.stepIndex + 1} of ${saved.total}. `
+         + `The recipe is kept; only your place in it is forgotten.`,
+    confirmLabel: 'Discard it',
+    cancelLabel:  'Keep it',
+  });
+  if (!sure) return;
+
+  brewday.finishBrewDay();
+  refreshResumeBanner();
+}
+
+
+document.getElementById('start-brewday').addEventListener('click', () => {
+  const recipe = ui.getSelectedRecipe();
+  if (recipe) beginBrewDay(recipe);
 });
+
+
+document.getElementById('bd-next').addEventListener('click', async () => {
+  if (!brewday.onLastStep()) {
+    brewday.nextStep();
+    return;
+  }
+
+  // FINISH on the last step. Confirm, because it clears his place and
+  // there is no undo.
+  const sure = await ui.askConfirm({
+    title: 'Finished brewing?',
+    body:  'This closes the brew day and forgets your place in it.',
+    confirmLabel: 'Yes, all done',
+    cancelLabel:  'Not yet',
+  });
+  if (!sure) return;
+
+  brewday.finishBrewDay();
+  refreshResumeBanner();
+  showScreen('box');
+});
+
 
 document.getElementById('bd-back').addEventListener('click', () => {
-  if (fakeStep > 1) { fakeStep--; paintFakeStep(); }
+  brewday.prevStep();
 });
 
-paintFakeStep();
+
+/* --------------------------------------------------------------------------
+   Timer controls
+   --------------------------------------------------------------------------
+   Starting a timer is a tap, which is exactly the moment browsers allow
+   sound to be switched on. So we take it — otherwise his first alarm
+   would be silent and he would have no idea why.
+   -------------------------------------------------------------------------- */
+
+document.getElementById('timer-start').addEventListener('click', async () => {
+  await timer.armSound();
+  updateSoundStatus();
+  brewday.startTimer();
+});
+
+document.getElementById('timer-pause').addEventListener('click', () => {
+  brewday.pauseTimer();
+});
+
+document.getElementById('timer-reset').addEventListener('click', () => {
+  brewday.resetTimer();
+});
+
+document.getElementById('bd-alert-ok').addEventListener('click', () => {
+  brewday.acknowledgeAlert();
+});
+
+
+/* --------------------------------------------------------------------------
+   Sound
+   -------------------------------------------------------------------------- */
+
+function updateSoundStatus() {
+  const status = document.getElementById('sound-status');
+  if (!status) return;
+
+  status.textContent = timer.soundIsArmed()
+    ? 'Sound is on. Tap again any time to check the volume.'
+    : 'Sound is not switched on yet. Tap the button above to switch it on '
+      + 'and check the volume.';
+}
+
+document.getElementById('test-alarm').addEventListener('click', async () => {
+  const ok = await timer.armSound();
+
+  if (ok) {
+    timer.playAlarm('test');
+    storage.updateSettings({ soundEnabled: true });
+  }
+
+  updateSoundStatus();
+});
+
+
+/* Exit keeps his place, so Resume still works. The brew day is not over
+   just because he went to look something up. */
+document.getElementById('bd-exit').addEventListener('click', () => {
+  const recipe = brewday.currentRecipe();
+  brewday.exitBrewDay();
+  refreshResumeBanner();
+
+  if (recipe) {
+    ui.setSelectedRecipe(recipe.id);
+    showScreen('detail');
+  } else {
+    showScreen('box');
+  }
+});
 
 
 /* --------------------------------------------------------------------------

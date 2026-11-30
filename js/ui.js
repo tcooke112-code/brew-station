@@ -936,3 +936,73 @@ export function askConfirm({ title, body, confirmLabel = 'Delete', cancelLabel =
 export function clearSelectedRecipe() {
   selectedId = null;
 }
+
+
+/* ==========================================================================
+   THE RESUME BANNER
+   --------------------------------------------------------------------------
+   Shown at the top of the Recipe Box when a brew day was left part way
+   through. It is the first thing he sees on opening the app, because if a
+   brew day is half done that is certainly what he came back for.
+   ========================================================================== */
+
+/**
+ * @param {object|null} saved - from brewday.savedBrewDay()
+ */
+export function renderResumeBanner(saved) {
+  const banner = document.getElementById('resume-banner');
+  if (!banner) return;
+
+  if (!saved) {
+    banner.hidden = true;
+    banner.replaceChildren();
+    return;
+  }
+
+  banner.hidden = false;
+  banner.replaceChildren();
+
+  const text = el('div', 'resume__text');
+  text.append(
+    el('p', 'resume__head', 'Brew day in progress'),
+    el('p', 'resume__note',
+       `${saved.recipe.name} — step ${saved.stepIndex + 1} of ${saved.total}`
+       + (saved.startedAt ? `, started ${whenish(saved.startedAt)}` : ''))
+  );
+
+  const resume = el('button', 'btn btn--big', 'RESUME');
+  resume.type = 'button';
+  resume.id = 'resume-brewday';
+
+  const discard = el('button', 'btn btn--quiet', 'Discard');
+  discard.type = 'button';
+  discard.id = 'discard-brewday';
+
+  const buttons = el('div', 'resume__buttons');
+  buttons.append(resume, discard);
+
+  banner.append(text, buttons);
+}
+
+
+/**
+ * "today at 2:05 pm", "yesterday at 9:30 am", or a date.
+ * Brew days run long and get abandoned overnight, so "which day" matters
+ * more than the exact hour.
+ */
+function whenish(isoDate) {
+  const then = new Date(isoDate);
+  if (Number.isNaN(then.getTime())) return '';
+
+  const time = then.toLocaleTimeString(undefined,
+    { hour: 'numeric', minute: '2-digit' });
+
+  const startOfToday = new Date();
+  startOfToday.setHours(0, 0, 0, 0);
+
+  const daysAgo = Math.floor((startOfToday - then) / 86400000) + 1;
+
+  if (then >= startOfToday)  return `today at ${time}`;
+  if (daysAgo === 1)         return `yesterday at ${time}`;
+  return then.toLocaleDateString(undefined, { month: 'short', day: 'numeric' });
+}

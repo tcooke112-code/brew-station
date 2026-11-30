@@ -39,6 +39,9 @@
 
   <div class="screen__body">
 
+    <!-- Shown only when a brew day was left part way through. -->
+    <div class="resume" id="resume-banner" hidden></div>
+
     <!-- The filter buttons are built by ui.js from the STYLES list in
          model.js, not typed here. That is what makes adding a style a
          one-line change instead of a three-file one. They wrap onto two
@@ -82,7 +85,7 @@
 
   <footer class="screen__foot screen__foot--split">
     <button class="btn btn--quiet" id="edit-recipe" type="button">Edit</button>
-    <button class="btn btn--big" data-go="brewday">START BREW DAY</button>
+    <button class="btn btn--big" id="start-brewday" type="button">START BREW DAY</button>
     <button class="btn btn--danger" id="delete-recipe" type="button">Delete</button>
   </footer>
 
@@ -117,36 +120,44 @@
 <section class="screen screen--brewday" id="screen-brewday">
 
   <header class="topbar">
-    <button class="btn btn--quiet" data-go="detail">Exit</button>
-    <span class="topbar__counter" id="bd-counter">Step 4 of 17</span>
+    <button class="btn btn--quiet" id="bd-exit" type="button">Exit</button>
+    <span class="topbar__counter" id="bd-counter"></span>
     <span class="topbar__spacer"></span>
   </header>
+
+  <!-- How far through the brew day he is, at a glance. -->
+  <div class="bd-progress"><div class="bd-progress__fill" id="bd-progress"></div></div>
 
   <div class="screen__body screen__body--centred">
    <div class="bd-stack">
 
-    <h2 class="bd-title" id="bd-title">Mash in &mdash; add the grain and stir</h2>
-
-    <p class="bd-detail" id="bd-detail">
-      Stir in 11 pounds of grain a little at a time so it does not clump.
-      Check for dough balls before you close the lid.
-    </p>
-
-    <div class="bd-temp" id="bd-temp">
-      <span class="bd-temp__label">TARGET</span>
-      <span class="bd-temp__value">152&deg;F</span>
+    <!-- The alert sits FIRST, above the step title. When something has to
+         go into the kettle this second, it must be the thing he sees —
+         not something below the fold he has to scroll to find. -->
+    <div class="alert" id="bd-alert" hidden>
+      <p class="alert__head" id="bd-alert-head"></p>
+      <ul class="alert__list" id="bd-alert-list"></ul>
+      <button class="btn btn--big" id="bd-alert-ok" type="button">DONE</button>
     </div>
 
-    <!-- The timer panel only appears on steps that have a timer. This is a
-         still picture of it; Step 9 makes it tick. -->
-    <div class="bd-timer">
-      <div class="bd-timer__clock">59:12</div>
+    <h2 class="bd-title" id="bd-title"></h2>
+    <p class="bd-detail" id="bd-detail"></p>
+
+    <!-- Only on steps that have a target temperature. -->
+    <div class="bd-temp" id="bd-temp" hidden>
+      <span class="bd-temp__label">TARGET</span>
+      <span class="bd-temp__value" id="bd-temp-value"></span>
+    </div>
+
+    <!-- Only on steps that have a timer. -->
+    <div class="bd-timer" id="bd-timer" hidden>
+      <div class="bd-timer__clock" id="bd-clock">00:00</div>
       <div class="bd-timer__controls">
-        <button class="btn btn--quiet" type="button">Start</button>
-        <button class="btn btn--quiet" type="button">Pause</button>
-        <button class="btn btn--quiet" type="button">Reset</button>
+        <button class="btn btn--quiet" id="timer-start" type="button">Start</button>
+        <button class="btn btn--quiet" id="timer-pause" type="button">Pause</button>
+        <button class="btn btn--quiet" id="timer-reset" type="button">Reset</button>
       </div>
-      <p class="placeholder-note">Timers start ticking in Step 9.</p>
+      <div class="bd-additions" id="bd-additions"></div>
     </div>
 
    </div>
@@ -191,8 +202,8 @@
         Browsers refuse to play sound until you have tapped something, so this
         tap is what arms the timer alarms &mdash; and lets you check the volume.
       </p>
-      <button class="btn btn--quiet" type="button" disabled>Test the alarm</button>
-      <p class="placeholder-note">Built in Step 9.</p>
+      <button class="btn btn--quiet" id="test-alarm" type="button">Test the alarm</button>
+      <p class="panel__note" id="sound-status">Sound is not switched on yet.</p>
     </div>
 
     <div class="panel">

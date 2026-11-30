@@ -40,6 +40,13 @@
 
 * { box-sizing: border-box; }
 
+/* The `hidden` attribute hides an element by setting `display: none` in the
+   browser's own stylesheet — but any `display` we set ourselves beats it,
+   so a hidden element with `display: flex` stays stubbornly visible.
+   This one line makes `hidden` mean hidden, everywhere, whatever else a
+   rule says. It is the one place `!important` earns its keep. */
+[hidden] { display: none !important; }
+
 html {
   /* The text-size setting changes THIS, and everything follows. */
   font-size: 16px;
@@ -94,6 +101,7 @@ body {
    and quietly falls back to top-aligned-and-scrollable when there is not. */
 .bd-stack {
   margin: auto;
+  max-width: 100%;
   display: flex;
   flex-direction: column;
   align-items: center;
@@ -695,19 +703,25 @@ body {
    BREW DAY
    ========================================================================== */
 
+/* `min(24ch, 100%)` keeps lines short enough to read at a glance on a big
+   screen, while never growing wider than the screen itself. A plain `24ch`
+   measured against 44px type is wider than a phone, so the title ran off
+   the edge — which is how "Boil — 60 minutes" became "Boil — 60 minute". */
 .bd-title {
   margin: 0;
-  max-width: 24ch;            /* short lines are easier to read at a glance */
+  max-width: min(24ch, 100%);
   color: var(--yellow);
   font-size: var(--size-step);
   line-height: 1.15;
+  overflow-wrap: break-word;   /* a long ingredient name cannot overflow */
 }
 
 .bd-detail {
   margin: 0;
-  max-width: 40ch;
+  max-width: min(40ch, 100%);
   color: var(--cream);
   font-size: var(--size-body);
+  overflow-wrap: break-word;
 }
 
 .bd-temp {
@@ -772,4 +786,156 @@ body {
   .screen__foot { padding: var(--gap); }
   .screen__foot--split { flex-wrap: wrap; }
   .screen__foot--split .btn--big { order: -1; }
+}
+
+/* ==========================================================================
+   BREW DAY: progress bar, additions list, and the resume banner
+   ========================================================================== */
+
+.bd-progress {
+  height: 0.4rem;
+  background: var(--green-deep);
+  flex-shrink: 0;
+}
+
+.bd-progress__fill {
+  height: 100%;
+  width: 0;
+  background: var(--yellow);
+  transition: width 0.2s ease-out;
+}
+
+.bd-additions__list {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  display: flex;
+  flex-direction: column;
+  gap: 0.4rem;
+  text-align: left;
+}
+
+.bd-additions__item {
+  display: flex;
+  align-items: baseline;
+  gap: var(--gap);
+  color: var(--cream);
+  font-size: var(--size-body);
+}
+
+.bd-additions__when {
+  min-width: 5rem;
+  color: var(--yellow);
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  text-align: right;
+}
+
+/* The banner offering to pick up an abandoned brew day. */
+.resume {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--gap);
+  padding: var(--gap-big);
+  background: var(--green-deep);
+  border: 2px solid var(--yellow);
+  border-radius: var(--radius);
+}
+
+.resume__head {
+  margin: 0;
+  color: var(--yellow);
+  font-size: var(--size-card);
+  font-weight: 700;
+}
+
+.resume__note {
+  margin: 0.2rem 0 0;
+  color: var(--cream);
+  font-size: var(--size-body);
+}
+
+.resume__buttons {
+  display: flex;
+  align-items: center;
+  gap: var(--gap);
+  flex-wrap: wrap;
+}
+
+@media (max-width: 40rem) {
+  .resume__buttons { width: 100%; }
+  .resume__buttons .btn--big { flex: 1; min-width: 0; }
+}
+
+/* ==========================================================================
+   TIMERS AND THE ALERT BANNER
+   ========================================================================== */
+
+/* The countdown changes colour rather than just its digits, so the state
+   is readable from across the barn without reading the numbers. */
+.bd-timer__clock.is-over   { color: var(--rust); }
+.bd-timer__clock.is-paused { color: var(--cream-dim); }
+
+/* An addition already dealt with stays listed, struck through, so he can
+   see what has gone in rather than wondering. */
+.bd-additions__item.is-done {
+  color: var(--cream-dim);
+  text-decoration: line-through;
+}
+.bd-additions__item.is-done .bd-additions__when { color: var(--cream-dim); }
+
+/* The banner for "put this in NOW". Solid yellow, because at that moment
+   nothing else on the screen matters. */
+.alert {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--gap);
+  width: min(32rem, 100%);
+  padding: var(--gap-big);
+  background: var(--yellow);
+  color: var(--green-deepest);
+  border-radius: var(--radius);
+  animation: alert-pulse 1.4s ease-in-out infinite;
+}
+
+.alert__head {
+  margin: 0;
+  font-size: var(--size-card);
+  font-weight: 700;
+  letter-spacing: 0.1em;
+}
+
+.alert__list {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  text-align: center;
+}
+
+.alert__list li {
+  font-size: var(--size-step);
+  font-weight: 700;
+  line-height: 1.15;
+  overflow-wrap: break-word;
+}
+
+.alert .btn--big {
+  background: var(--green-deepest);
+  color: var(--yellow);
+}
+
+/* A slow pulse catches the eye from the other side of the room. */
+@keyframes alert-pulse {
+  0%, 100% { opacity: 1; }
+  50%      { opacity: 0.82; }
+}
+
+/* Honour a device set to reduce motion: the banner still appears and still
+   sounds, it just does not pulse. */
+@media (prefers-reduced-motion: reduce) {
+  .alert { animation: none; }
+  .bd-progress__fill { transition: none; }
 }
