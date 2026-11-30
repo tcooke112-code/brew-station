@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """
-Development server for Joel's Brew Barn.
+Development server for Working Dog Brewery.
 
 Use this instead of `python3 -m http.server`.
 
@@ -50,7 +50,7 @@ class NoCacheHandler(SimpleHTTPRequestHandler):
 
 
 if __name__ == "__main__":
-    print("Joel's Brew Barn")
+    print("Working Dog Brewery")
     print(f"  http://localhost:{PORT}")
     print("  Files are never cached, so a plain reload always shows your latest edit.")
     print("  Press Control-C to stop.\n")

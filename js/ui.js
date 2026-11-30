@@ -1,5 +1,5 @@
 /* ==========================================================================
-   Joel's Brew Barn — ui.js
+   Working Dog Brewery — ui.js
    --------------------------------------------------------------------------
    Drawing screens from data. This file reads through storage.js and never
    touches the browser's storage itself.
@@ -127,8 +127,8 @@ function recipeCard(recipe) {
 
   meta.append(
     badge,
-    el('span', undefined,
-       `${styleLabel(recipe.style)} · ${recipe.batchGallons} gal`)
+    el('span', undefined, styleLabel(recipe.style)),
+    el('span', 'card__gal', `${recipe.batchGallons} gal`)
   );
 
   card.append(meta);

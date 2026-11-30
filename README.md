@@ -1,4 +1,4 @@
-# Joel's Brew Barn
+# Working Dog Brewery
 
 An offline-first brewing app: a recipe box, generated brew-day steps, and timers
 that stay honest when the screen goes to sleep.
@@ -26,7 +26,7 @@ explaining why.
 | File | What it does |
 | --- | --- |
 | `index.html` | All five screens, stacked; one is visible at a time |
-| `styles.css` | The theme. Every colour and size is a named token at the top |
+| `styles.css` | The theme. Every colour, size and typeface is a named token at the top |
 | `js/storage.js` | **The data layer.** The only file that touches browser storage |
 | `js/model.js` | What a recipe is: the shape, the rules, the sample recipes |
 | `js/steps.js` | Turns a recipe into the brew-day steps. The only file that knows brewing |
@@ -36,6 +36,43 @@ explaining why.
 | `js/backup.js` | Export to a file and import one back |
 | `js/app.js` | Navigation, and wiring the buttons to the above |
 | `service-worker.js` | Keeps a copy of the app on the device so it works offline |
+
+## The look
+
+Green and yellow are the house colours, from the brief: Joel's John Deere nod,
+and the livery working equipment has always worn. The brewery is named for a
+Saint Bernard, so the dog is the maker's mark — in the top bar of the recipe
+box and nowhere else. It is drawn in the page as SVG rather than loaded as a
+file, in the theme's own colours, because yellow and cream *are* a Saint
+Bernard's markings.
+
+Three things carry the character, and each is a token you can change in one
+place:
+
+- **Brass.** The brief asks for "black iron or aged brass hardware", so brass
+  is every rule, keyline and quiet label in the app. A recipe card is a stall
+  nameplate: a dark plate with a brass line struck a few millimetres inside its
+  edge, done with two inset shadows rather than an extra element.
+- **Two typefaces, and one rule between them.** *Numbers are machine, words are
+  hand.* Avenir Next Condensed takes the wordmark, headings, buttons and every
+  number; Georgia takes prose. The condensed face is not only a look — it sets
+  about 18% narrower than the uncondensed one, which is 18% more readable
+  letter per inch for a brewer standing three feet away. Both ship with macOS
+  and iPadOS, so nothing is fetched and the app still works with no internet.
+- **Two radii, not one.** A plate is bolted flat and is nearly square
+  (`--radius`); a button is a switch cap and is softer (`--radius-key`). The
+  yellow buttons carry a struck edge below them that collapses as the cap
+  travels down under a thumb — on a tablet there is no hover and through a
+  glove there is no feel, so that travel is the only confirmation a wet hand
+  gets that the press landed.
+
+Two things are deliberately absent. Brew day has no siding texture behind it,
+because it is the one screen read mid-task and a field of board seams behind a
+step title costs more than it gives. And nothing is set in tracked-out capitals
+except the wordmark and the two brew-day levers: headings are sentence case
+with a brass rule carrying the boundary instead.
+
+## Three rules
 
 Three rules hold the thing together:
 

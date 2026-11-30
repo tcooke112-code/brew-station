@@ -1,6 +1,6 @@
 <!doctype html>
 <!-- ==========================================================================
-     Joel's Brew Barn
+     Working Dog Brewery
      --------------------------------------------------------------------------
      All five screens live in this one file, stacked on top of each other.
      Only one is visible at a time: the one carrying the class "is-active".
@@ -24,9 +24,9 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
 
   <!-- Colours the browser's own bars to match the app. -->
-  <meta name="theme-color" content="#0b2410">
+  <meta name="theme-color" content="#0a1f0e">
 
-  <title>Joel's Brew Barn</title>
+  <title>Working Dog Brewery</title>
 
   <!-- The manifest is what lets this be added to a home screen as an app:
        it supplies the name shown under the icon, the icon itself, and the
@@ -41,7 +41,7 @@
   <!-- And Safari's own way of saying "open full screen, no address bar". -->
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
-  <meta name="apple-mobile-web-app-title" content="Brew Barn">
+  <meta name="apple-mobile-web-app-title" content="Working Dog">
 
   <link rel="stylesheet" href="styles.css">
 </head>
@@ -54,7 +54,27 @@
 <section class="screen is-active" id="screen-box">
 
   <header class="topbar">
-    <h1 class="topbar__title">Joel's Brew Barn</h1>
+    <svg class="mark" viewBox="0 0 100 100" aria-hidden="true" focusable="false">
+      <!-- The maker's mark: a Saint Bernard, drawn as a feed-sack stamp
+           in the app's own colours. Yellow is the coat, cream is the
+           blaze and muzzle, and those are the dog's real markings, so
+           the mark needs no colour that is not already in the theme.
+           Drawn here in the page rather than loaded as a file, so there
+           is nothing extra to cache and nothing to go missing offline. -->
+      <path fill="var(--yellow-dim)" d="M26 24C10 23 1 37 2 56c1 19 11 32 25 30 11-1 14-13 12-27L34 30Z"/>
+      <path fill="var(--yellow-dim)" d="M74 24c16-1 25 13 24 32-1 19-11 32-25 30-11-1-14-13-12-27L66 30Z"/>
+      <path fill="var(--yellow)" d="M50 8c19 0 31 9 33 24 2 13 1 24-3 34-4 13-16 22-30 22S24 79 20 66c-4-10-5-21-3-34C19 17 31 8 50 8Z"/>
+      <path fill="var(--yellow-dim)" d="M21 36c6-5 15-6 21-3v7c-6-2-15-1-21 3Z"/>
+      <path fill="var(--yellow-dim)" d="M79 36c-6-5-15-6-21-3v7c6-2 15-1 21 3Z"/>
+      <path fill="var(--cream)" d="M42 10c3-2 13-2 16 0-1 15-3 27-4 37h-8c-1-10-3-22-4-37Z"/>
+      <path fill="var(--cream)" d="M25 60c0-8 10-13 25-13s25 5 25 13c0 12-3 22-10 26-4 2-26 2-30 0-7-4-10-14-10-26Z"/>
+      <ellipse cx="31" cy="41" rx="4.4" ry="5" fill="var(--green-deepest)"/>
+      <ellipse cx="69" cy="41" rx="4.4" ry="5" fill="var(--green-deepest)"/>
+      <path fill="var(--green-deepest)" d="M38 60c0-5 5-9 12-9s12 4 12 9c0 8-5 12-12 12s-12-4-12-12Z"/>
+      <path d="M50 72v6m0 0c-4 5-9 4-11 1m11-1c4 5 9 4 11 1" stroke="var(--brass)"
+            stroke-width="2.4" stroke-linecap="round" fill="none"/>
+    </svg>
+    <h1 class="topbar__title">Working Dog Brewery</h1>
     <button class="btn btn--quiet" data-go="settings">Settings</button>
   </header>
 
@@ -142,7 +162,10 @@
 
   <header class="topbar">
     <button class="btn btn--quiet" id="bd-exit" type="button">Exit</button>
-    <span class="topbar__counter" id="bd-counter"></span>
+    <span class="bd-where">
+      <span class="bd-where__step" id="bd-counter"></span>
+      <span class="bd-where__recipe" id="bd-recipe"></span>
+    </span>
     <span class="topbar__spacer"></span>
   </header>
 
@@ -166,7 +189,7 @@
 
     <!-- Only on steps that have a target temperature. -->
     <div class="bd-temp" id="bd-temp" hidden>
-      <span class="bd-temp__label">TARGET</span>
+      <span class="bd-temp__label">Target</span>
       <span class="bd-temp__value" id="bd-temp-value"></span>
     </div>
 

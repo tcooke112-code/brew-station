@@ -1,5 +1,5 @@
 /* ==========================================================================
-   Joel's Brew Barn — timer.js
+   Working Dog Brewery — timer.js
    --------------------------------------------------------------------------
    Two jobs: working out how much time is left, and making a noise.
 

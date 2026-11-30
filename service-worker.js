@@ -1,5 +1,5 @@
 /* ==========================================================================
-   Joel's Brew Barn — service-worker.js
+   Working Dog Brewery — service-worker.js
    --------------------------------------------------------------------------
    This is what makes the app work with no internet.
 
@@ -38,9 +38,11 @@
    nothing on screen explaining why.
    ========================================================================== */
 
-/* v4: Large is now the default text size, and the alarm declares itself as
-   media playback so it sounds through an iPhone's silent switch. */
-const CACHE_NAME = 'brew-barn-v4';
+/* v5: the design pass -- new theme, new wordmark, new icons. It touches
+   index.html, styles.css, the manifest, ui.js, brewday.js and all four
+   icons, so without this bump a device that already has the app would go
+   on serving every one of the old copies. */
+const CACHE_NAME = 'brew-barn-v5';
 
 /* Everything the app needs to start. If a file is missing from this list,
    the app will work online and break offline, which is the worst way for

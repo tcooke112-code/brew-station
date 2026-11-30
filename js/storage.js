@@ -1,5 +1,5 @@
 /* ==========================================================================
-   Joel's Brew Barn — storage.js  ·  THE DATA LAYER
+   Working Dog Brewery — storage.js  ·  THE DATA LAYER
    --------------------------------------------------------------------------
    This is the ONLY file in the whole app allowed to touch localStorage.
    Everything else asks this file for data and never reaches past it.
@@ -35,6 +35,11 @@ import { SAMPLE_RECIPES, makeId } from './model.js';
 
 
 /** The one key everything is filed under. */
+// Deliberately still the old name. This string is the address Joel's
+// recipes are filed under in the browser, so renaming it along with the
+// brewery would leave every recipe already saved sitting at an address
+// nothing reads any more. A name on a screen is cosmetic; a storage key
+// is not.
 const STORAGE_KEY = 'joels-brew-barn';
 
 /** Bumped only if the shape of the data ever changes. Written into every

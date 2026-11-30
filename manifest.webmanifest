@@ -1,6 +1,6 @@
 {
-  "name": "Joel's Brew Barn",
-  "short_name": "Brew Barn",
+  "name": "Working Dog Brewery",
+  "short_name": "Working Dog",
   "description": "Recipes, brew day steps and timers for the barn.",
 
   "start_url": ".",
@@ -10,8 +10,8 @@
 
   "orientation": "any",
 
-  "background_color": "#0b2410",
-  "theme_color": "#0b2410",
+  "background_color": "#0a1f0e",
+  "theme_color": "#0a1f0e",
 
   "icons": [
     {

@@ -1,5 +1,5 @@
 /* ==========================================================================
-   Joel's Brew Barn — backup.js
+   Working Dog Brewery — backup.js
    --------------------------------------------------------------------------
    Getting recipes out of the app and back in again.
 
@@ -45,6 +45,11 @@ export function exportToFile() {
   // readable in any text editor — which matters for something whose whole
   // job is to still be useful when something has gone wrong.
   const text = JSON.stringify(data, null, 2);
+  // Also deliberately unchanged. .gitignore excludes `brew-barn-*.json`
+  // so a backup saved into this folder by a mis-aimed Save dialog cannot
+  // be committed by accident. Renaming the file would step out from
+  // behind that guard, and Joel's recipes are the one thing that must
+  // never reach a public repository.
   const filename = `brew-barn-backup-${today()}.json`;
 
   const blob = new Blob([text], { type: 'application/json' });

@@ -1,5 +1,5 @@
 /* ==========================================================================
-   Joel's Brew Barn — app.js
+   Working Dog Brewery — app.js
    --------------------------------------------------------------------------
    This file's one job is NAVIGATION: deciding which of the five screens is
    on show. It deliberately knows nothing about recipes or storage — that
@@ -628,7 +628,7 @@ window.brew = {
 
   help() {
     console.log(`
-Joel's Brew Barn — console commands
+Working Dog Brewery — console commands
 
   brew.table()                 a tidy table of every stored recipe
   brew.listRecipes()           the full recipe objects
@@ -648,6 +648,6 @@ Joel's Brew Barn — console commands
 };
 
 console.log(
-  `Joel's Brew Barn — ${storage.listRecipes().length} recipes loaded. ` +
+  `Working Dog Brewery — ${storage.listRecipes().length} recipes loaded. ` +
   `Type brew.help() for the console commands.`
 );
