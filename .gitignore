@@ -1,9 +1,15 @@
 # macOS clutter
 .DS_Store
 
+# ---------------------------------------------------------------------------
 # Joel's own recipes must never reach the public repo.
-# (They live in the browser's storage, not in files — this is belt and braces
-# in case a backup export ever gets saved into the project folder.)
-joel-recipes*.json
-my-recipes*.json
-backup*.json
+#
+# They live in the browser's storage, not in files, so this is belt and
+# braces — it catches an exported backup saved into the project folder by
+# habit or by a mis-aimed Save dialog. The app names its exports
+# brew-barn-backup-YYYY-MM-DD.json, and the patterns below are deliberately
+# wider than that.
+# ---------------------------------------------------------------------------
+*backup*.json
+*recipes*.json
+brew-barn-*.json

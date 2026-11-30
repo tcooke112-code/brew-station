@@ -18,6 +18,7 @@ import * as model   from './model.js';
 import * as ui      from './ui.js';
 import * as brewday from './brewday.js';
 import * as timer   from './timer.js';
+import * as backup  from './backup.js';
 
 /* The five screens, by the short name used in the HTML's data-go="..." */
 const SCREENS = {
@@ -408,6 +409,77 @@ function updateSoundStatus() {
     : 'Sound is not switched on yet. Tap the button above to switch it on '
       + 'and check the volume.';
 }
+
+/* --------------------------------------------------------------------------
+   Backup: export and import
+   -------------------------------------------------------------------------- */
+
+function setBackupStatus(message) {
+  const status = document.getElementById('backup-status');
+  if (status) status.textContent = message;
+}
+
+
+document.getElementById('export-recipes').addEventListener('click', () => {
+  const { filename, count } = backup.exportToFile();
+  setBackupStatus(
+    `Saved ${count === 1 ? '1 recipe' : count + ' recipes'} to ${filename}. `
+    + `Keep it somewhere other than this device — that is the point of it.`
+  );
+});
+
+
+/* The visible button opens the hidden file input. */
+document.getElementById('import-recipes').addEventListener('click', () => {
+  document.getElementById('import-file').click();
+});
+
+
+document.getElementById('import-file').addEventListener('change', async (event) => {
+  const input = event.target;
+  const file  = input.files?.[0];
+
+  // Clear it straight away, so choosing the SAME file twice in a row still
+  // counts as a change and fires this again.
+  input.value = '';
+
+  if (!file) return;
+
+  const read = await backup.readBackupFile(file);
+  if (!read.ok) {
+    setBackupStatus(read.error);
+    return;
+  }
+
+  const incoming = read.data.recipes.length;
+  const here     = storage.listRecipes().length;
+
+  // Merge or replace is a real decision with different consequences, so
+  // it is asked plainly rather than guessed at.
+  const mode = await ui.askChoice({
+    title: `Import ${incoming === 1 ? '1 recipe' : incoming + ' recipes'}?`,
+    body:  `"${file.name}" holds ${incoming} `
+         + `${incoming === 1 ? 'recipe' : 'recipes'}. You have ${here} here now. `
+         + `Adding keeps what you have; replacing throws it away first.`,
+    // Order matters: the recommended answer leads, the destructive one
+    // follows, and the safe way out is last — which is also where
+    // askChoice puts the focus and what Escape counts as.
+    choices: [
+      { id: 'merge',   label: 'Add to mine',        kind: 'big'    },
+      { id: 'replace', label: 'Replace everything', kind: 'danger' },
+      { id: 'cancel',  label: 'Cancel',             kind: 'quiet'  },
+    ],
+  });
+
+  if (mode !== 'merge' && mode !== 'replace') return;
+
+  const result = storage.importAll(read.data, mode);
+
+  ui.renderRecipeBox();
+  refreshResumeBanner();
+  setBackupStatus(backup.describeImport(result, mode));
+});
+
 
 document.getElementById('test-alarm').addEventListener('click', async () => {
   const ok = await timer.armSound();

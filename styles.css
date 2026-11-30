@@ -572,7 +572,17 @@ body {
   display: flex;
   gap: var(--gap);
   justify-content: flex-end;
+  align-items: center;
   flex-wrap: wrap;
+}
+
+/* With three answers the row wraps, and a half-empty line of buttons
+   reads badly. Letting them share the width keeps the group tidy
+   however many there are. */
+.confirm__buttons .btn {
+  flex: 1 1 auto;
+  min-width: 0;
+  padding: 0 var(--gap);
 }
 
 /* In the dialog the destructive button is the filled one, because here it

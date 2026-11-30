@@ -212,9 +212,17 @@
         Export writes every recipe to one file. Import reads it back on
         another device.
       </p>
-      <button class="btn btn--quiet" type="button" disabled>Export all recipes</button>
-      <button class="btn btn--quiet" type="button" disabled>Import from a file</button>
-      <p class="placeholder-note">Built in Step 10.</p>
+      <div class="toggle">
+        <button class="btn btn--quiet" id="export-recipes" type="button">Export all recipes</button>
+        <button class="btn btn--quiet" id="import-recipes" type="button">Import from a file</button>
+      </div>
+
+      <!-- Hidden: the button above opens it. A bare file input cannot be
+           styled to match anything, so we use our own button and click
+           this one for the brewer. -->
+      <input type="file" id="import-file" accept="application/json,.json" hidden>
+
+      <p class="panel__note" id="backup-status"></p>
     </div>
 
   </div>
@@ -235,10 +243,9 @@
 <dialog class="confirm" id="confirm-dialog">
   <h2 class="confirm__title" id="confirm-title">Are you sure?</h2>
   <p class="confirm__body" id="confirm-body"></p>
-  <div class="confirm__buttons">
-    <button class="btn btn--quiet" id="confirm-no" type="button">Keep it</button>
-    <button class="btn btn--danger" id="confirm-yes" type="button">Delete</button>
-  </div>
+  <!-- Filled by ui.js, because some questions have two answers and some
+       have three. -->
+  <div class="confirm__buttons" id="confirm-buttons"></div>
 </dialog>
 
 <!-- type="module" lets this file use `import` later, when we split storage

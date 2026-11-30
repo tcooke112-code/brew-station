@@ -892,43 +892,79 @@ export function addStageRow() {
  * @param {string} [options.cancelLabel]
  * @returns {Promise<boolean>} true if he confirmed
  */
-export function askConfirm({ title, body, confirmLabel = 'Delete', cancelLabel = 'Keep it' }) {
-  const dialog = document.getElementById('confirm-dialog');
-  const yes    = document.getElementById('confirm-yes');
-  const no     = document.getElementById('confirm-no');
+/**
+ * Ask a question with any number of answers.
+ *
+ * Returns a PROMISE — a value that is not ready yet. The caller writes
+ * `await askChoice(...)` and the next line does not run until he has
+ * answered. That reads top to bottom like ordinary instructions, instead
+ * of scattering "what happens next" into a callback.
+ *
+ * @param {object} options
+ * @param {string} options.title
+ * @param {string} options.body
+ * @param {{id: string, label: string, kind?: 'danger'|'quiet'|'big'}[]} options.choices
+ *        The LAST one is the safe answer: it gets the focus, and it is
+ *        what Escape or a tap outside counts as.
+ * @returns {Promise<string|null>} the chosen id, or null if dismissed
+ */
+export function askChoice({ title, body, choices }) {
+  const dialog  = document.getElementById('confirm-dialog');
+  const buttons = document.getElementById('confirm-buttons');
 
   document.getElementById('confirm-title').textContent = title;
   document.getElementById('confirm-body').textContent  = body;
-  yes.textContent = confirmLabel;
-  no.textContent  = cancelLabel;
+
+  buttons.replaceChildren();
 
   return new Promise((resolve) => {
+    let settled = false;
 
     function finish(answer) {
-      // Tidy up after ourselves, so the next question does not inherit
-      // this one's handlers and fire twice.
-      yes.removeEventListener('click', onYes);
-      no.removeEventListener('click', onNo);
+      if (settled) return;
+      settled = true;
       dialog.removeEventListener('close', onClose);
       dialog.close();
       resolve(answer);
     }
 
-    const onYes   = () => finish(true);
-    const onNo    = () => finish(false);
-    // Escape, or tapping outside, counts as "no". The safe answer is
-    // always the one that changes nothing.
-    const onClose = () => finish(false);
+    // Escape, or tapping outside, counts as the safe answer — which for a
+    // question like "delete this?" means changing nothing.
+    const onClose = () => finish(null);
 
-    yes.addEventListener('click', onYes);
-    no.addEventListener('click', onNo);
+    for (const choice of choices) {
+      const button = el('button',
+        `btn btn--${choice.kind ?? 'quiet'}`, choice.label);
+      button.type = 'button';
+      button.dataset.choice = choice.id;
+      button.addEventListener('click', () => finish(choice.id));
+      buttons.append(button);
+    }
+
     dialog.addEventListener('close', onClose);
-
     dialog.showModal();
 
-    // Start on the safe button, so a stray Enter keeps the recipe.
-    no.focus();
+    // Start on the safe button, so a stray Enter does the harmless thing.
+    buttons.lastElementChild?.focus();
   });
+}
+
+
+/**
+ * The common case: one question, yes or no.
+ * @returns {Promise<boolean>}
+ */
+export async function askConfirm({
+  title, body, confirmLabel = 'Delete', cancelLabel = 'Keep it',
+}) {
+  const answer = await askChoice({
+    title, body,
+    choices: [
+      { id: 'yes', label: confirmLabel, kind: 'danger' },
+      { id: 'no',  label: cancelLabel,  kind: 'quiet'  },
+    ],
+  });
+  return answer === 'yes';
 }
 
 
