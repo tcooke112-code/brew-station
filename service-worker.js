@@ -38,7 +38,8 @@
    nothing on screen explaining why.
    ========================================================================== */
 
-const CACHE_NAME = 'brew-barn-v1';
+/* v2: the screen wake lock was added to brewday.js. */
+const CACHE_NAME = 'brew-barn-v2';
 
 /* Everything the app needs to start. If a file is missing from this list,
    the app will work online and break offline, which is the worst way for

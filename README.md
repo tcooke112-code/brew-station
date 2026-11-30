@@ -1,0 +1,101 @@
+# Joel's Brew Barn
+
+An offline-first brewing app: a recipe box, generated brew-day steps, and timers
+that stay honest when the screen goes to sleep.
+
+Built to run on a laptop and an iPad now, and on a Raspberry Pi in a wooden case
+in a barn later.
+
+## Running it
+
+No build step, no dependencies. You need Python 3, which macOS already has.
+
+```bash
+python3 serve.py
+```
+
+Then open <http://localhost:8000>.
+
+`serve.py` is the standard Python web server with one header added — *do not
+cache this* — so a plain browser reload always shows the file as it is on disk.
+Without that, you edit a file, reload, and see your old code with nothing
+explaining why.
+
+## How it is put together
+
+| File | What it does |
+| --- | --- |
+| `index.html` | All five screens, stacked; one is visible at a time |
+| `styles.css` | The theme. Every colour and size is a named token at the top |
+| `js/storage.js` | **The data layer.** The only file that touches browser storage |
+| `js/model.js` | What a recipe is: the shape, the rules, the sample recipes |
+| `js/steps.js` | Turns a recipe into the brew-day steps. The only file that knows brewing |
+| `js/timer.js` | Time arithmetic and the alarm |
+| `js/brewday.js` | The brew-day screen, resuming, and the screen wake lock |
+| `js/ui.js` | Drawing the other screens |
+| `js/backup.js` | Export to a file and import one back |
+| `js/app.js` | Navigation, and wiring the buttons to the above |
+| `service-worker.js` | Keeps a copy of the app on the device so it works offline |
+
+Three rules hold the thing together:
+
+1. **Only `storage.js` touches `localStorage`.** Everything else asks it. When
+   the data moves to the Raspberry Pi, one file is rewritten and nothing else
+   changes. Check it still holds with `grep -rn localStorage js/`.
+
+2. **Timers record when they end, not how much is left.** Anything else drifts
+   when the app is closed, the lid shut, or the tablet asleep — and a boil that
+   finishes ten minutes late is a ruined batch.
+
+3. **Change a cached file, bump `CACHE_NAME` in `service-worker.js`.** Browsers
+   compare that file byte for byte to decide whether to install a new version.
+   If it has not changed they keep the old one, which keeps serving old copies
+   of everything.
+
+## Checks
+
+```bash
+python3 check-offline.py
+```
+
+Confirms the service worker's file list still matches what the app actually
+loads. Run it after adding any file — a file missing from that list means the
+app works online and breaks offline, which is the worst way for it to break.
+
+```bash
+for f in js/*.js; do node --check "$f"; done
+```
+
+Catches syntax errors without opening a browser.
+
+## Joel's recipes are not in here
+
+Recipes live in the browser's own storage on the device, never in this
+repository. The only recipes in the code are four samples in `js/model.js`,
+written for testing.
+
+`.gitignore` also excludes anything matching `*backup*.json`, `*recipes*.json`
+and `brew-barn-*.json`, so an exported backup saved into this folder by a
+mis-aimed Save dialog cannot be committed by accident.
+
+## Browser console helpers
+
+Open the console (Safari: enable the Develop menu in Settings → Advanced, then
+`Option`+`Cmd`+`C`) and type `brew.help()`.
+
+| Command | What it does |
+| --- | --- |
+| `brew.table()` | A tidy table of every stored recipe |
+| `brew.go('brewday')` | Jump straight to a screen |
+| `brew.resetToSamples()` | Wipe everything, restore the four samples |
+| `brew.offline.status()` | Is offline support on, and what is saved |
+| `brew.offline.refresh()` | Clear the saved copies and reload |
+
+## Not built yet
+
+Deliberately out of scope for version 1, with the doors left open for each:
+phone upload over Wi-Fi, the two Tilt fermentation sensors, a brew logbook,
+batch and water calculators, an "On Tap" board, BeerXML import, and Raspberry Pi
+kiosk mode.
+
+See `PLAN.md` for the full plan and `Brewstation_Brief.md` for the brief.

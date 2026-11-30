@@ -74,6 +74,9 @@ export function startBrewDay(recipeToBrew, startAt = 0, startedAt = null) {
 
   save(startedAt ?? new Date().toISOString());
   render();
+
+  // Stop the screen sleeping through an hour-long mash rest.
+  keepScreenAwake();
 }
 
 
@@ -84,6 +87,7 @@ export function exitBrewDay() {
   // session's redraw loop and silence anything still beeping.
   stopTicking();
   timer.stopAlarm();
+  letScreenSleep();
 
   recipe = null;
   steps  = [];
@@ -500,4 +504,76 @@ function renderAlert(timeIsUp = false) {
   if (wasHidden) {
     banner.scrollIntoView({ behavior: 'smooth', block: 'start' });
   }
+}
+
+
+/* ==========================================================================
+   KEEPING THE SCREEN AWAKE
+   --------------------------------------------------------------------------
+   A tablet turns its screen off after a minute or two of not being touched.
+   During a mash rest, nobody touches anything for an hour — so without
+   this, Joel would come back to a black screen every single time, and have
+   to wake and unlock the iPad with wet hands to see his timer.
+
+   The Screen Wake Lock API asks the device not to do that. It is only
+   held during brew day, never while browsing recipes, because holding a
+   screen awake needlessly is just flattening a battery.
+
+   Two things the browser does that have to be worked around:
+
+   1. The lock is dropped automatically whenever the page is hidden — the
+      app is switched away from, or the iPad is locked by hand. It does
+      NOT come back on its own, so we listen for the page becoming visible
+      again and ask for a new one.
+
+   2. It needs a secure connection. That means https, or localhost. On
+      GitHub Pages it will work; opening the files directly would not.
+
+   If any of it fails, brew day carries on exactly as before — the screen
+   just sleeps as it normally would. Never worth breaking a brew day over.
+   ========================================================================== */
+
+let wakeLock = null;
+
+
+async function keepScreenAwake() {
+  if (!('wakeLock' in navigator)) return;
+
+  try {
+    wakeLock = await navigator.wakeLock.request('screen');
+
+    // Fires when the browser takes it back, so we are never left thinking
+    // we hold a lock we do not.
+    wakeLock.addEventListener('release', () => { wakeLock = null; });
+  } catch (err) {
+    // Refused — not a secure connection, battery saver, an older iPad.
+    console.warn('Could not keep the screen awake:', err.message);
+    wakeLock = null;
+  }
+}
+
+
+async function letScreenSleep() {
+  if (!wakeLock) return;
+  try {
+    await wakeLock.release();
+  } catch {
+    // Already gone. Nothing to do.
+  }
+  wakeLock = null;
+}
+
+
+/* Coming back to the app after it was hidden: the lock was dropped on the
+   way out, so ask for another one — but only if a brew day is still open. */
+document.addEventListener('visibilitychange', () => {
+  if (document.visibilityState === 'visible' && isBrewing() && !wakeLock) {
+    keepScreenAwake();
+  }
+});
+
+
+/** True while the screen is being held awake. Shown in Settings. */
+export function screenIsHeldAwake() {
+  return wakeLock !== null;
 }
