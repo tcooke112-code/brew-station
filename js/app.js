@@ -170,7 +170,7 @@ function applyTextSize(px) {
 }
 
 // Put back whatever was chosen last time.
-applyTextSize(storage.getSettings().textSize ?? 16);
+applyTextSize(storage.getSettings().textSize ?? storage.DEFAULT_TEXT_SIZE);
 
 
 /* --------------------------------------------------------------------------
@@ -570,7 +570,7 @@ window.brew = {
   resetToSamples() {
     const recipes = storage.resetToSamples();
     ui.clearFilters();
-    applyTextSize(storage.getSettings().textSize ?? 16);
+    applyTextSize(storage.getSettings().textSize ?? storage.DEFAULT_TEXT_SIZE);
     return recipes;
   },
 

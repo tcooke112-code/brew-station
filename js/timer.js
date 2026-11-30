@@ -52,6 +52,23 @@ let repeating = null;      // the handle for an alarm that keeps sounding
  */
 export async function armSound() {
   try {
+    /* iOS silences Web Audio when the ring/silent switch is on, because it
+       treats sound from a web page as "ambient" by default — the category
+       for things you would not mind missing. A brew alarm is not that: a
+       missed boil timer is a ruined batch.
+
+       Declaring the session as "playback" is what music and video apps do,
+       and it tells iOS this is sound the user asked for, so it plays
+       through the silent switch. It has to be set before the audio context
+       exists, which is why it is the first thing here.
+
+       Feature-detected, because only newer Safari has it. Where it is
+       missing the alarm still works, just not on silent — which is why the
+       Settings screen warns about the switch as well. */
+    if (navigator.audioSession) {
+      navigator.audioSession.type = 'playback';
+    }
+
     if (!audio) {
       const Ctor = window.AudioContext || window.webkitAudioContext;
       if (!Ctor) return false;

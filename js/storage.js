@@ -41,13 +41,22 @@ const STORAGE_KEY = 'joels-brew-barn';
  *  backup file so a future version can still read today's exports. */
 const SCHEMA_VERSION = 1;
 
+/* The text size a device starts at, in pixels on the <html> element.
+   Every size in styles.css is in rem, so this one number scales the whole
+   app. 19 ("Large") rather than 16 because the app is read from across a
+   barn, not from a desk — tested from about ten feet away. Joel can still
+   change it in Settings; this is only where he starts.
+
+   Declared here, not in app.js, so there is exactly one copy of it. */
+export const DEFAULT_TEXT_SIZE = 19;
+
 /** What a brand-new install looks like before the samples go in. */
 function emptyBox() {
   return {
     schemaVersion: SCHEMA_VERSION,
     recipes: [],
     brewDay: null,
-    settings: { soundEnabled: false, textSize: 16 },
+    settings: { soundEnabled: false, textSize: DEFAULT_TEXT_SIZE },
   };
 }
 
