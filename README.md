@@ -36,6 +36,8 @@ explaining why.
 | `js/backup.js` | Export to a file and import one back |
 | `js/app.js` | Navigation, and wiring the buttons to the above |
 | `service-worker.js` | Keeps a copy of the app on the device so it works offline |
+| `data/recipe-library.json` | 1,200 ready-made recipes to browse and copy from |
+| `tools/recipe-library/` | The build pipeline that made that file. Not shipped |
 
 Three rules hold the thing together:
 
@@ -78,6 +80,33 @@ written for testing.
 and `brew-barn-*.json`, so an exported backup saved into this folder by a
 mis-aimed Save dialog cannot be committed by accident.
 
+## The starter recipe library
+
+`data/recipe-library.json` holds 1,200 brewable recipes — 150 in each of the
+eight styles, half extract and half all-grain, all sized for a 5-gallon batch.
+They were built from three public collections: BrewDog's DIY Dog, and
+preservation dumps of Brewtoad and Brewgr, two recipe sites that have since
+closed. 425,090 raw recipes in, 1,200 out, with no two sharing a name or an
+ingredient list.
+
+Every one passes `validateRecipe()` and produces a full brew day through
+`buildSteps()`. Re-check that at any time:
+
+```bash
+cd tools/recipe-library && node validate.mjs ../../data/recipe-library.json
+```
+
+```bash
+cd tools/recipe-library && node steps-check.mjs ../../data/recipe-library.json
+```
+
+**No code reads this file yet.** It wants a browse screen of its own, and it
+must not be poured into `localStorage` — 1,200 recipes would eat about a third
+of the browser's whole storage budget and crowd out Joel's own. `data/README.md`
+sets out the four-step shape that fits the existing design, along with where the
+recipes came from, what the licensing allows, and the two fields the source data
+could not supply.
+
 ## Browser console helpers
 
 Open the console (Safari: enable the Develop menu in Settings → Advanced, then
@@ -95,7 +124,7 @@ Open the console (Safari: enable the Develop menu in Settings → Advanced, then
 
 Deliberately out of scope for version 1, with the doors left open for each:
 phone upload over Wi-Fi, the two Tilt fermentation sensors, a brew logbook,
-batch and water calculators, an "On Tap" board, BeerXML import, and Raspberry Pi
-kiosk mode.
+batch and water calculators, an "On Tap" board, BeerXML import, a screen for
+browsing the starter recipe library, and Raspberry Pi kiosk mode.
 
 See `PLAN.md` for the full plan and `Brewstation_Brief.md` for the brief.
