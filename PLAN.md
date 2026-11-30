@@ -374,6 +374,31 @@ When you change a file, just reload the browser.
 > If you ever suspect you are looking at stale code anyway, a hard reload
 > (`Cmd`+`Shift`+`R`) forces the browser to re-fetch everything.
 
+### After changing any file, once the service worker exists (step 11)
+
+The service worker keeps saved copies of the app's files so it works with no
+internet. That is exactly right in the barn and exactly wrong while you are editing
+those files, so two things matter:
+
+**Check the cache list still matches the app** — run this after adding any new file:
+
+```bash
+cd "/Users/timothycooke/Claude/Brewstation Project" && python3 check-offline.py
+```
+
+**Bump the version when you change a file.** In `service-worker.js`, change
+`CACHE_NAME` from `brew-barn-v1` to `v2`, and so on. Browsers decide whether to install
+a new service worker by comparing the file byte for byte; if it has not changed, they
+keep the old one, and the old one keeps serving the old copies of everything.
+
+**If an edit still does not show up**, open the browser console and run:
+
+```text
+brew.offline.refresh()
+```
+
+That throws away every saved copy and reloads with the real files.
+
 ### Saving your work (end of each step)
 
 ```bash

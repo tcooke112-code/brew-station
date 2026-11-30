@@ -283,6 +283,35 @@ ui.renderRecipeBox();
 // died, Safari threw the page away — offer to pick it up.
 refreshResumeBanner();
 
+updateSoundStatus();
+
+
+/* --------------------------------------------------------------------------
+   Offline
+   --------------------------------------------------------------------------
+   Hand the service worker to the browser. From its second visit onwards
+   the app opens from the device rather than the network, so the barn Wi-Fi
+   being down stops mattering.
+
+   Registered last, and wrapped so a failure cannot stop anything else:
+   an app that works online but failed to go offline is far better than one
+   that refuses to start.
+   -------------------------------------------------------------------------- */
+
+if ('serviceWorker' in navigator) {
+  // After the page has finished loading, so it never competes with the
+  // app's own files for the connection.
+  window.addEventListener('load', () => {
+    navigator.serviceWorker.register('service-worker.js')
+      .then((registration) => {
+        console.log('Offline support ready.', registration.scope);
+      })
+      .catch((err) => {
+        console.warn('Offline support could not be set up:', err.message);
+      });
+  });
+}
+
 
 /* --------------------------------------------------------------------------
    Brew day
@@ -548,6 +577,38 @@ window.brew = {
   /** Redraw the Recipe Box — needed after adding a recipe from the console. */
   refresh: ui.renderRecipeBox,
 
+  /* --- Offline support, for when it gets in the way while building ---
+     The service worker's job is to serve saved copies of the app's files.
+     That is exactly right in the barn and exactly wrong while you are
+     editing those files: you change something, reload, and see the old
+     app with nothing explaining why.
+
+     If that happens, run brew.offline.refresh() in this console. */
+  offline: {
+
+    /** Is offline support switched on, and what is stored? */
+    async status() {
+      if (!('serviceWorker' in navigator)) return 'This browser has no offline support.';
+      const regs  = await navigator.serviceWorker.getRegistrations();
+      const names = await caches.keys();
+      return {
+        installed: regs.length > 0,
+        caches: names,
+        controllingThisPage: Boolean(navigator.serviceWorker.controller),
+      };
+    },
+
+    /** Throw away every saved copy and reload with the real files. */
+    async refresh() {
+      const regs = await navigator.serviceWorker.getRegistrations();
+      await Promise.all(regs.map((r) => r.unregister()));
+      const names = await caches.keys();
+      await Promise.all(names.map((n) => caches.delete(n)));
+      console.log('Saved copies cleared. Reloading...');
+      location.reload();
+    },
+  },
+
   // --- the recipe shape ---
   blankRecipe:    model.blankRecipe,
   validateRecipe: model.validateRecipe,
@@ -578,6 +639,10 @@ Joel's Brew Barn — console commands
 
   brew.go('brewday')           jump to a screen
                                box | detail | editor | brewday | settings
+
+  brew.offline.status()        is offline support on, and what is saved
+  brew.offline.refresh()       clear the saved copies and reload
+                               (use this if an edit does not show up)
 `);
   },
 };
