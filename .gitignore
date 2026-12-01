@@ -13,3 +13,7 @@
 *backup*.json
 *recipes*.json
 brew-barn-*.json
+
+# Python bytecode from the recipe-library tools
+__pycache__/
+*.pyc

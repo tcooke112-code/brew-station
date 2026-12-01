@@ -1,7 +1,7 @@
 # The starter recipe library
 
 `recipe-library.json` holds **1,200 brewable recipes**, already converted into the
-exact shape `js/model.js` describes. 1.6 MB on disk, about 115 KB over the wire
+exact shape `js/model.js` describes. 2.0 MB on disk, about 205 KB over the wire
 once the server gzips it.
 
 These are *library* recipes — a catalogue to browse and copy from. They are not
@@ -17,6 +17,7 @@ appear in this repo.
 | Methods | 600 all-grain, 600 extract |
 | Batch sizes | 4.5–5.75 US gallons, chosen to suit a 5-gallon system |
 | Every recipe has | a full grain or extract bill, a timed hop schedule, one yeast, and a fermentation plan |
+| Reading material | a taste line and flavour tags on all 1,200; the brewery's own description and brewing tip on 240 |
 
 Each recipe passes `validateRecipe()` from `js/model.js`, and `buildSteps()` from
 `js/steps.js` turns every one of them into a complete 14–17 step brew day. Those
@@ -35,13 +36,116 @@ two checks are what `tools/recipe-library/` exists to re-run.
 }
 ```
 
-A recipe object is exactly what `blankRecipe()` produces, plus one extra field:
+A recipe object is exactly what `blankRecipe()` produces, plus these:
 
 - `id` — always `lib_<style>_<hash>`, so a library recipe can never collide with
   one of Joel's (`r_...`) or with the four samples (`sample_...`). The hash comes
   from the recipe's own contents, so rebuilding the library gives the same id to
   the same recipe and importing twice cannot create duplicates.
 - `source` — `"DIY Dog"`, `"Brewtoad archive"` or `"Brewgr archive"`, for attribution.
+- `taste` — one generated line on how the beer should taste. **On all 1,200.**
+- `flavour` — up to 14 flavour tags, strongest contributor first. **On all 1,200.**
+- `description` and `tips` — the brewery's own published words. **On 240.**
+
+The last three are what make the library worth scrolling through, and what makes
+it searchable. The rest of this file explains where they come from, because the
+answer is not the obvious one.
+
+## Something to read
+
+### What the sources actually carry
+
+The honest finding, from sampling 4,000 recipes in each dump:
+
+| Source | Recipe descriptions |
+| --- | --- |
+| Brewtoad | **None at all.** The `NOTES` field is empty in 100% of the sample |
+| Brewgr | 90% is the boilerplate "This recipe was exported from brewgr.com". The remaining 10% is mostly process notes, links and personal asides, not tasting notes |
+| DIY Dog | **All 325** have a description (median 232 characters) and a brewing tip, plus food pairings, ABV, IBU and target gravities |
+
+So there was never 300,000 descriptions to decide about. There were 325, and
+DIY Dog's terms allow them to be used and shared for non-commercial purposes.
+All 240 DIY Dog recipes in the library carry theirs, in `description` and `tips`,
+exactly as BrewDog published them.
+
+Nothing was taken from the two unlicensed dumps beyond the facts already
+described above. That is both the copyright-safe choice and, as the table shows,
+very nearly the only choice available.
+
+### The generated taste line
+
+That would have left 80% of the library with nothing to read, which would look
+broken. So every recipe also gets a `taste` line written from its own
+ingredients:
+
+> Grapefruit, pine and resin from the hops, over a coffee and roast malt base,
+> with fruity from the yeast.
+
+This is our sentence about the recipe's facts, not the original brewer's words —
+`fields.taste` in the JSON says so, and any screen showing it should not imply
+otherwise. It is built by `tools/recipe-library/flavour.py`, which holds a
+lexicon of what brewing ingredients taste like: 123 hop varieties, 69 yeast
+strains and 91 malts, sugars and flavourings, all written out by hand from
+ordinary brewing knowledge.
+
+Two weightings make the line say something useful rather than something true but
+dull:
+
+- **Late hops beat early hops.** A dry hop is pure aroma and scores six times; a
+  60-minute bittering charge scores once, because by then the aroma has boiled
+  off.
+- **Loud flavours beat the canvas.** Half a pound of chocolate malt defines a
+  stout; nine pounds of pale malt is just the background. So roast, coffee,
+  smoke, chilli and sourness are promoted, and `bready` and `clean` are demoted.
+
+Without the second rule, every stout in the library described itself as having a
+"bready and caramel malt base". With it, all 150 lead with roast, coffee or
+chocolate.
+
+## Searching it
+
+`flavour` is what makes "something peachy" a workable search. Flavour in beer
+comes mostly from which hops, which yeast and which malts — and those *are*
+recorded for all 1,200 recipes, even the ones with no prose. So the search looks
+through the tags rather than through text the recipes do not have.
+
+`tools/recipe-library/search-demo.mjs` is a working reference implementation —
+about 40 lines, no dependencies, not wired into the app. Run it:
+
+```bash
+cd tools/recipe-library && node search-demo.mjs ../../data/recipe-library.json peachy
+```
+
+Real results, over the real library:
+
+| Query | Recipes found | Time |
+| --- | --- | --- |
+| `peachy` | 286 | 2 ms |
+| `coffee stout` | 154 | 1 ms |
+| `banana clove` | 51 | 1 ms |
+| `smoky` | 41 | 1 ms |
+| `blackcurrant` | 57 | 1 ms |
+| `coconut` | 6 | 2 ms |
+
+Three decisions in there are worth keeping if the search gets rebuilt, because
+each one fixed a real wrong answer:
+
+1. **Every query word must match.** `coffee stout` means stouts with coffee in
+   them, not everything coffee-ish plus every stout.
+2. **Words match on a shared stem, at most two letters off and never below
+   four.** That is what makes `peachy` find `peach` and `smoky` find `smoke`
+   without a stemmer. Both limits are load-bearing: cut further and
+   `blackcurrant` erodes to `blac` and matches every black malt; drop the floor
+   and `smoky` erodes to `smo` and matches `smooth`.
+3. **Matches are anchored to the start of a word.** A plain substring search for
+   `piney` finds "**Al**pine", and returns a page of beers with nothing piney
+   about them.
+
+At 1,200 recipes no search library is needed and none should be added. A plain
+scan over 1,200 short strings finishes in about a millisecond — faster than a
+finger leaves the screen, on a Raspberry Pi as much as on a laptop. The one thing
+worth doing is building each recipe's searchable text once when the library
+loads, rather than on every keystroke; `searchableText()` in the demo does that.
 
 ## Where it came from
 
@@ -128,7 +232,10 @@ The shape that fits the existing design:
    in memory, read-only, alongside the box it already manages. It stays the only
    file that touches stored data, so the rule still holds.
 2. A "Browse the library" screen filters it by the same style buttons the Recipe
-   Box already uses.
+   Box already uses, with a search box over the top — lift `searchableText()`,
+   `queryMatcher()`, `matches()` and `score()` from
+   `tools/recipe-library/search-demo.mjs`, which is where they were written to
+   be read from.
 3. "Copy to my recipes" calls the existing `addRecipe()`, giving the copy a fresh
    `r_...` id. From that moment it is Joel's: editable, deletable, exported in his
    backups.

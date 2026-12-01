@@ -37,7 +37,7 @@ explaining why.
 | `js/app.js` | Navigation, and wiring the buttons to the above |
 | `service-worker.js` | Keeps a copy of the app on the device so it works offline |
 | `data/recipe-library.json` | 1,200 ready-made recipes to browse and copy from |
-| `tools/recipe-library/` | The build pipeline that made that file. Not shipped |
+| `tools/recipe-library/` | The build pipeline that made that file, and a search demo. Not shipped |
 
 Three rules hold the thing together:
 
@@ -89,6 +89,16 @@ preservation dumps of Brewtoad and Brewgr, two recipe sites that have since
 closed. 425,090 raw recipes in, 1,200 out, with no two sharing a name or an
 ingredient list.
 
+Every recipe carries a line on how it should taste and a set of flavour tags,
+and the 240 from DIY Dog keep the brewery's own description and brewing tip. The
+tags are what make "find me something peachy" work — see `data/README.md`, and
+`tools/recipe-library/search-demo.mjs` for a 40-line search that needs no
+library and answers in about a millisecond:
+
+```bash
+cd tools/recipe-library && node search-demo.mjs ../../data/recipe-library.json peachy
+```
+
 Every one passes `validateRecipe()` and produces a full brew day through
 `buildSteps()`. Re-check that at any time:
 
@@ -125,6 +135,6 @@ Open the console (Safari: enable the Develop menu in Settings → Advanced, then
 Deliberately out of scope for version 1, with the doors left open for each:
 phone upload over Wi-Fi, the two Tilt fermentation sensors, a brew logbook,
 batch and water calculators, an "On Tap" board, BeerXML import, a screen for
-browsing the starter recipe library, and Raspberry Pi kiosk mode.
+browsing and searching the starter recipe library, and Raspberry Pi kiosk mode.
 
 See `PLAN.md` for the full plan and `Brewstation_Brief.md` for the brief.
