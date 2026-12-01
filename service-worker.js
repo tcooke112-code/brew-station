@@ -38,11 +38,10 @@
    nothing on screen explaining why.
    ========================================================================== */
 
-/* v5: the design pass -- new theme, new wordmark, new icons. It touches
-   index.html, styles.css, the manifest, ui.js, brewday.js and all four
-   icons, so without this bump a device that already has the app would go
-   on serving every one of the old copies. */
-const CACHE_NAME = 'brew-barn-v5';
+/* v6: the mark refined -- heavier muzzle, and a brass collar, which meant
+   giving the dog a neck for it to sit on. Touches index.html, styles.css
+   and all four icons. */
+const CACHE_NAME = 'brew-barn-v6';
 
 /* Everything the app needs to start. If a file is missing from this list,
    the app will work online and break offline, which is the worst way for

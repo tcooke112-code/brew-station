@@ -44,7 +44,10 @@ and the livery working equipment has always worn. The brewery is named for a
 Saint Bernard, so the dog is the maker's mark — in the top bar of the recipe
 box and nowhere else. It is drawn in the page as SVG rather than loaded as a
 file, in the theme's own colours, because yellow and cream *are* a Saint
-Bernard's markings.
+Bernard's markings. The mark is a bust rather than a head: the brass collar
+needs a neck to sit on, and on a head alone it floats under the chin and reads
+as a bow tie. That `<svg class="mark">` block is the single source for the four
+app icons as well, so changing the dog means regenerating them.
 
 Three things carry the character, and each is a token you can change in one
 place:
