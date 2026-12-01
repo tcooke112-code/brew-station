@@ -38,9 +38,10 @@
    nothing on screen explaining why.
    ========================================================================== */
 
-/* v4: Large is now the default text size, and the alarm declares itself as
-   media playback so it sounds through an iPhone's silent switch. */
-const CACHE_NAME = 'brew-barn-v4';
+/* v5: the starter recipe library, with its browse and search screens. The
+   library JSON is listed below like any other file, so the whole 1,200
+   recipes are searchable in the barn with the Wi-Fi off. */
+const CACHE_NAME = 'brew-barn-v5';
 
 /* Everything the app needs to start. If a file is missing from this list,
    the app will work online and break offline, which is the worst way for
@@ -58,6 +59,13 @@ const APP_FILES = [
   'js/timer.js',
   'js/brewday.js',
   'js/backup.js',
+  'js/library.js',
+
+  /* The starter library: 2 MB, and the largest thing here by far. It is
+     cached anyway, because a recipe library that needs the internet is no
+     use in a barn — which is the whole point of this file. */
+  'data/recipe-library.json',
+
   'icons/icon-192.png',
   'icons/icon-512.png',
   'icons/icon-maskable-512.png',

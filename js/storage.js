@@ -279,6 +279,184 @@ export function updateSettings(changes) {
 
 
 /* ==========================================================================
+   THE STARTER LIBRARY
+   --------------------------------------------------------------------------
+   1,200 ready-made recipes in data/recipe-library.json, to browse and copy
+   from. They are NOT in the box above, and that is the whole design:
+
+   - The box is Joel's, and lives in the browser's storage, which holds
+     about 5 MB. The library is 2 MB. Pouring it in would spend nearly half
+     his room on recipes he did not write, and the browser would start
+     refusing to save the ones he did.
+   - The library never changes, so it does not need saving. It is a file the
+     app ships with. The service worker keeps a copy on the device, so it
+     works in the barn with the Wi-Fi off, like everything else.
+   - Read-only means no "did I edit the library or my own copy?" Copying one
+     across makes it his, with its own id, and the original stays put.
+
+   So this section holds the library in memory and hands out copies, and
+   the writing functions above are untouched by it.
+   ========================================================================== */
+
+const LIBRARY_URL = './data/recipe-library.json';
+
+/* The parsed file, once it has arrived. */
+let library = null;
+
+/* The in-flight request. Kept so that two screens asking at the same
+   moment share one download instead of starting two. */
+let libraryRequest = null;
+
+/* Set if the file could not be fetched, so the screen can say so. */
+let libraryError = null;
+
+
+/**
+ * Fetch the library, once.
+ *
+ * Deliberately NOT called when the app starts. It is 2 MB, and making every
+ * launch wait for it would slow down the screen Joel actually opens — his
+ * own recipes. The browse screen calls this the first time it is opened,
+ * and every time after that it is already here.
+ *
+ * @returns {Promise<{ok: boolean, count: number, error: string|null}>}
+ */
+export function loadLibrary() {
+  if (library) {
+    return Promise.resolve({ ok: true, count: library.recipes.length, error: null });
+  }
+  if (libraryRequest) return libraryRequest;
+
+  libraryRequest = (async () => {
+    try {
+      const response = await fetch(LIBRARY_URL);
+      if (!response.ok) throw new Error(`HTTP ${response.status}`);
+
+      const doc = await response.json();
+      if (!doc || !Array.isArray(doc.recipes)) {
+        throw new Error('that file is not a recipe library');
+      }
+
+      library = doc;
+      libraryError = null;
+      return { ok: true, count: doc.recipes.length, error: null };
+    } catch (err) {
+      libraryError = err.message;
+
+      // Let a later attempt try again — the first one may simply have been
+      // made before the service worker had the file saved.
+      libraryRequest = null;
+
+      return { ok: false, count: 0, error: err.message };
+    }
+  })();
+
+  return libraryRequest;
+}
+
+
+/** True once the library is in memory. */
+export function isLibraryLoaded() {
+  return library !== null;
+}
+
+
+/** Why the library could not be loaded, or null. */
+export function getLibraryError() {
+  return libraryError;
+}
+
+
+/**
+ * Every library recipe. Copies, like everything else handed out here.
+ * @returns {object[]}
+ */
+export function listLibrary() {
+  return library ? structuredClone(library.recipes) : [];
+}
+
+
+/**
+ * One library recipe by its id.
+ * @param {string} id
+ * @returns {object|null}
+ */
+export function getLibraryRecipe(id) {
+  if (!library) return null;
+  const found = library.recipes.find((r) => r.id === id);
+  return found ? structuredClone(found) : null;
+}
+
+
+/** Where the library's recipes came from, for crediting them on screen. */
+export function getLibrarySources() {
+  return library ? structuredClone(library.sources ?? []) : [];
+}
+
+
+/**
+ * Copy a library recipe into Joel's own box.
+ *
+ * What comes out is an ordinary recipe, indistinguishable from one he typed
+ * himself: a fresh `r_...` id, and nothing left on it that the editor would
+ * quietly drop the first time he changed something.
+ *
+ * The library's own extra fields are the reason this is not a plain
+ * addRecipe(). `description`, `tips` and `taste` are worth keeping, but they
+ * are not part of what a recipe IS, so the editor does not know about them
+ * and would lose them on the first save. Folding them into `notes` — which
+ * the editor does keep — means the words survive. `flavour` and `source` are
+ * for browsing and searching the library, and have no meaning once a recipe
+ * is his, so they go.
+ *
+ * @param {string} id - a library recipe id
+ * @returns {object|null} the new recipe, or null if there is no such id
+ */
+export function copyLibraryRecipe(id) {
+  const source = getLibraryRecipe(id);
+  if (!source) return null;
+
+  const notes = [source.description, source.tips, source.taste, source.notes]
+    .map((t) => (t || '').trim())
+    .filter(Boolean)
+    .join('\n\n');
+
+  const copy = { ...source, notes };
+
+  // Library-only fields: see above.
+  delete copy.description;
+  delete copy.tips;
+  delete copy.taste;
+  delete copy.flavour;
+  delete copy.source;
+
+  // A fresh id, so this is his copy and not a second claim on the
+  // library's. addRecipe() fills in the timestamps.
+  copy.id = makeId();
+  delete copy.createdAt;
+  delete copy.updatedAt;
+
+  return addRecipe(copy);
+}
+
+
+/**
+ * The names already in the box, lower-cased, as a Set.
+ *
+ * The browse screen uses this to mark what Joel has already taken, so he
+ * does not add the same beer three times over several visits. Matching on
+ * the name rather than tracking the library id is the choice that survives
+ * editing: he can change everything about his copy and it is still the same
+ * beer, and nothing has to be stored to remember the link.
+ *
+ * @returns {Set<string>}
+ */
+export function recipeNamesHeld() {
+  return new Set(box.recipes.map((r) => (r.name || '').trim().toLowerCase()));
+}
+
+
+/* ==========================================================================
    BACKUP — export and import
    --------------------------------------------------------------------------
    Step 10 wires these to a download and a file picker. The functions are

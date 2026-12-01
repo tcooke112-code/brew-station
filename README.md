@@ -37,7 +37,8 @@ explaining why.
 | `js/app.js` | Navigation, and wiring the buttons to the above |
 | `service-worker.js` | Keeps a copy of the app on the device so it works offline |
 | `data/recipe-library.json` | 1,200 ready-made recipes to browse and copy from |
-| `tools/recipe-library/` | The build pipeline that made that file, and a search demo. Not shipped |
+| `js/library.js` | The library: browsing it, searching it, copying from it |
+| `tools/recipe-library/` | The build pipeline that made the library file. Not shipped |
 
 Three rules hold the thing together:
 
@@ -61,8 +62,10 @@ python3 check-offline.py
 ```
 
 Confirms the service worker's file list still matches what the app actually
-loads. Run it after adding any file — a file missing from that list means the
-app works online and breaks offline, which is the worst way for it to break.
+loads — the `<link>` and `<script>` tags, the imports between js files, and
+the data files those fetch at run time. Run it after adding any file: one
+missing from that list means the app works online and breaks offline, which is
+the worst way for it to break.
 
 ```bash
 for f in js/*.js; do node --check "$f"; done
@@ -110,12 +113,21 @@ cd tools/recipe-library && node validate.mjs ../../data/recipe-library.json
 cd tools/recipe-library && node steps-check.mjs ../../data/recipe-library.json
 ```
 
-**No code reads this file yet.** It wants a browse screen of its own, and it
-must not be poured into `localStorage` — 1,200 recipes would eat about a third
-of the browser's whole storage budget and crowd out Joel's own. `data/README.md`
-sets out the four-step shape that fits the existing design, along with where the
-recipes came from, what the licensing allows, and the two fields the source data
-could not supply.
+Tap **Browse the library** on the Recipe Box to open it. Filter by style,
+search by flavour, read one, and "Add to my recipes" makes a copy that is
+Joel's — a fresh id, editable, brewable, and in his backups. The library's own
+copy is untouched.
+
+The library is held in memory, never in `localStorage`: the browser gives the
+whole app about 5 MB there, and this file is 2 MB. Putting it in would crowd
+out the recipes Joel writes himself, which are the ones that matter. It is
+fetched the first time the screen is opened rather than at launch, and the
+service worker keeps a copy on the device, so the whole thing — search included
+— works in the barn with the Wi-Fi off.
+
+`data/README.md` has where the recipes came from, what the licensing allows,
+the two fields the source data could not supply, and the reasoning behind the
+search.
 
 ## Browser console helpers
 
@@ -134,7 +146,7 @@ Open the console (Safari: enable the Develop menu in Settings → Advanced, then
 
 Deliberately out of scope for version 1, with the doors left open for each:
 phone upload over Wi-Fi, the two Tilt fermentation sensors, a brew logbook,
-batch and water calculators, an "On Tap" board, BeerXML import, a screen for
-browsing and searching the starter recipe library, and Raspberry Pi kiosk mode.
+batch and water calculators, an "On Tap" board, BeerXML import, and Raspberry
+Pi kiosk mode.
 
 See `PLAN.md` for the full plan and `Brewstation_Brief.md` for the brief.

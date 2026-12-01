@@ -170,6 +170,20 @@ body {
   gap: var(--gap);
 }
 
+/* A footer with something to say above its button — the library's "you
+   already have this one" warning sits here, where he is about to tap. */
+.screen__foot--stack {
+  flex-direction: column;
+  gap: 0.5rem;
+}
+
+.foot__note {
+  color: var(--yellow);
+  font-size: var(--size-label);
+  text-align: center;
+  margin: 0;
+}
+
 /* ==========================================================================
    BUTTONS
    ========================================================================== */
@@ -336,6 +350,44 @@ body {
 }
 .badge--alt { background: var(--green-mid); }
 
+/* --------------------------------------------------------------------------
+   THE LIBRARY'S EXTRA CARD LINES
+   --------------------------------------------------------------------------
+   A library card says more than one of Joel's own, because he is deciding
+   whether he wants the beer rather than looking up one he already has. The
+   taste line and the flavour tags are the whole reason the library is worth
+   scrolling through, so they are on the card, not buried a tap away.
+   -------------------------------------------------------------------------- */
+
+/* "In your recipes" — he has taken this one before. */
+.card__held {
+  margin-left: auto;
+  color: var(--green-bright);
+  font-weight: 700;
+  white-space: nowrap;
+}
+
+/* One generated line on how the beer should taste. Three lines at most: a
+   card is a decision, not the recipe. */
+.card__taste {
+  color: var(--cream);
+  font-size: var(--size-label);
+  line-height: 1.4;
+
+  /* Clamp to three lines with an ellipsis. -webkit- prefixed because that
+     is what every browser actually implements, Safari included. */
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 3;
+  overflow: hidden;
+}
+
+.card__tags {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.35rem;
+}
+
 /* ==========================================================================
    PANELS AND FORM FIELDS
    ========================================================================== */
@@ -357,6 +409,16 @@ body {
   font-size: var(--size-body);
   letter-spacing: 0.08em;
   text-transform: uppercase;
+}
+
+/* A small heading inside a panel, for marking whose words follow: the
+   brewery's own, or ours worked out from the ingredients. */
+.panel__label {
+  color: var(--cream-dim);
+  font-size: var(--size-label);
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  margin: var(--gap) 0 0.25rem;
 }
 
 .panel__note {

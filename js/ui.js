@@ -46,7 +46,7 @@ let selectedId = null;
  * @param {string} [text]
  * @returns {HTMLElement}
  */
-function el(tag, className, text) {
+export function el(tag, className, text) {
   const node = document.createElement(tag);
   if (className) node.className = className;
   if (text !== undefined) node.textContent = text;
@@ -55,12 +55,12 @@ function el(tag, className, text) {
 
 
 /** The pretty label for a style id: 'ipa' -> 'IPA'. */
-function styleLabel(id) {
+export function styleLabel(id) {
   return STYLES.find((s) => s.id === id)?.label ?? id;
 }
 
 /** The pretty label for a method id: 'all-grain' -> 'All-grain'. */
-function methodLabel(id) {
+export function methodLabel(id) {
   return METHODS.find((m) => m.id === id)?.label ?? id;
 }
 
@@ -305,7 +305,7 @@ function ingredientRow(ing, recipe) {
 
 
 /** A panel with a heading and whatever is passed in. */
-function panel(heading, ...contents) {
+export function panel(heading, ...contents) {
   const box = el('div', 'panel');
   box.append(el('h2', 'panel__head', heading), ...contents);
   return box;
@@ -323,24 +323,20 @@ function factLine(label, value) {
 }
 
 
-export function renderRecipeDetail() {
-  const body = document.getElementById('detail-body');
-  if (!body) return;
-
-  const recipe = getSelectedRecipe();
-  const title  = document.getElementById('detail-title');
-
-  // The recipe may have been deleted while we were looking at it.
-  if (!recipe) {
-    if (title) title.textContent = 'Recipe';
-    body.replaceChildren(
-      el('p', 'placeholder-note', 'No recipe chosen. Go back and tap one.')
-    );
-    return;
-  }
-
-  if (title) title.textContent = recipe.name;
-
+/**
+ * Everything about one recipe, as a list of panels ready to be dropped onto
+ * a screen.
+ *
+ * Returned rather than drawn, because two screens need it: Joel's own
+ * recipe, and a library recipe he is deciding whether to keep. Building the
+ * panels in one place means a library recipe is laid out exactly like one of
+ * his own — and that there is one copy of this layout rather than two that
+ * drift apart the first time one of them is improved.
+ *
+ * @param {object} recipe
+ * @returns {HTMLElement[]}
+ */
+export function recipeDetailParts(recipe) {
   const parts = [];
 
   /* --- Summary strip: the three things you check first --- */
@@ -446,7 +442,28 @@ export function renderRecipeDetail() {
     list
   ));
 
-  body.replaceChildren(...parts);
+  return parts;
+}
+
+
+export function renderRecipeDetail() {
+  const body = document.getElementById('detail-body');
+  if (!body) return;
+
+  const recipe = getSelectedRecipe();
+  const title  = document.getElementById('detail-title');
+
+  // The recipe may have been deleted while we were looking at it.
+  if (!recipe) {
+    if (title) title.textContent = 'Recipe';
+    body.replaceChildren(
+      el('p', 'placeholder-note', 'No recipe chosen. Go back and tap one.')
+    );
+    return;
+  }
+
+  if (title) title.textContent = recipe.name;
+  body.replaceChildren(...recipeDetailParts(recipe));
 }
 
 

@@ -1,7 +1,7 @@
 /* ==========================================================================
    Joel's Brew Barn — app.js
    --------------------------------------------------------------------------
-   This file's one job is NAVIGATION: deciding which of the five screens is
+   This file's one job is NAVIGATION: deciding which of the seven screens is
    on show. It deliberately knows nothing about recipes or storage — that
    separation is what lets the data layer move to the Raspberry Pi later
    without touching the screens.
@@ -19,14 +19,17 @@ import * as ui      from './ui.js';
 import * as brewday from './brewday.js';
 import * as timer   from './timer.js';
 import * as backup  from './backup.js';
+import * as library from './library.js';
 
-/* The five screens, by the short name used in the HTML's data-go="..." */
+/* The seven screens, by the short name used in the HTML's data-go="..." */
 const SCREENS = {
   box:      'screen-box',
   detail:   'screen-detail',
   editor:   'screen-editor',
   brewday:  'screen-brewday',
   settings: 'screen-settings',
+  library:  'screen-library',
+  libitem:  'screen-libitem',
 };
 
 /* Remembering where we came from, so Cancel and Back can return there
@@ -82,11 +85,29 @@ document.addEventListener('click', (event) => {
     // screen we are about to open knows which one to show.
     if (navButton.dataset.id) ui.setSelectedRecipe(navButton.dataset.id);
 
+    // A library card carries a library id, which is a different set of ids
+    // from Joel's own and belongs to a different screen.
+    if (navButton.dataset.libId) library.setSelectedLibraryRecipe(navButton.dataset.libId);
+
     // Opening the editor always starts it fresh. Step 6 adds the other
     // way in, where Edit hands it an existing recipe to start from.
     if (navButton.dataset.go === 'editor') ui.renderEditor(null);
 
+    // The library is a 2 MB file, so it is fetched the first time it is
+    // asked for rather than at launch. openLibrary() draws the screen
+    // either way, and says "fetching" while it waits.
+    if (navButton.dataset.go === 'library') library.openLibrary();
+
     showScreen(navButton.dataset.go);
+    return;
+  }
+
+  // --- The library's style chips. Checked first: they look like the Recipe
+  // Box's chips and carry the same class, so the test below would catch
+  // them too and filter the wrong screen. ---
+  const libChip = event.target.closest('[data-lib-filter]');
+  if (libChip) {
+    library.setLibraryStyle(libChip.dataset.libFilter);
     return;
   }
 
@@ -102,6 +123,11 @@ document.addEventListener('click', (event) => {
     ui.clearFilters();
     return;
   }
+
+  // --- The library's own list buttons ---
+  if (event.target.closest('#lib-more'))  { library.showMore();             return; }
+  if (event.target.closest('#lib-clear')) { library.clearLibraryFilters();  return; }
+  if (event.target.closest('#lib-retry')) { library.openLibrary();          return; }
 
   // --- The resume banner ---
   if (event.target.closest('#resume-brewday')) {
@@ -261,6 +287,45 @@ document.getElementById('save-recipe').addEventListener('click', () => {
 
 
 /* --------------------------------------------------------------------------
+   Taking a recipe out of the library
+   --------------------------------------------------------------------------
+   The one place the library writes anything. What it writes is a COPY, with
+   its own id: from here on it is Joel's recipe, editable and deletable like
+   any other, and the library's original is untouched.
+
+   He lands on his own copy rather than back in the library, because the
+   next thing he wants is almost certainly to read it or brew it — and
+   because seeing it in his own recipe box is the proof it worked.
+   -------------------------------------------------------------------------- */
+
+document.getElementById('lib-add').addEventListener('click', async () => {
+  const source = library.getSelectedLibraryRecipe();
+  if (!source) return;
+
+  // Adding a second copy of the same beer is probably a mistake — he has
+  // been here before and forgotten — but it is his call, not ours.
+  const clash = storage.recipeNamesHeld().has(source.name.trim().toLowerCase());
+  if (clash) {
+    const sure = await ui.askConfirm({
+      title: `You already have a "${source.name}"`,
+      body:  'Adding this makes a second copy with the same name. Your '
+           + 'existing one is not touched or changed.',
+      confirmLabel: 'Add it anyway',
+      cancelLabel:  'Never mind',
+    });
+    if (!sure) return;
+  }
+
+  const copy = storage.copyLibraryRecipe(source.id);
+  if (!copy) return;
+
+  ui.renderRecipeBox();
+  ui.setSelectedRecipe(copy.id);
+  showScreen('detail');
+});
+
+
+/* --------------------------------------------------------------------------
    Search
    --------------------------------------------------------------------------
    The `input` event fires on every keystroke, so the list narrows as Joel
@@ -269,6 +334,15 @@ document.getElementById('save-recipe').addEventListener('click', () => {
 
 document.getElementById('search').addEventListener('input', (event) => {
   ui.setSearch(event.target.value);
+});
+
+
+/* The library's search is the same idea over a much bigger pile, and the
+   same every-keystroke treatment. It stays quick because the matching runs
+   against text prepared once when the library loaded, and only a screenful
+   of results is ever drawn. */
+document.getElementById('lib-search').addEventListener('input', (event) => {
+  library.setLibrarySearch(event.target.value);
 });
 
 
@@ -577,6 +651,24 @@ window.brew = {
   /** Redraw the Recipe Box — needed after adding a recipe from the console. */
   refresh: ui.renderRecipeBox,
 
+  /* --- The starter library --- */
+  library: {
+    /** Fetch it if it is not already here. Resolves to a count. */
+    load: storage.loadLibrary,
+
+    /** Every library recipe. 1,200 of them, so expect a long list. */
+    list: storage.listLibrary,
+
+    /** One by its id, e.g. brew.library.get('lib_ipa_1a2b3c4d'). */
+    get: storage.getLibraryRecipe,
+
+    /** Copy one into the recipe box, as the Add button does. */
+    copy: storage.copyLibraryRecipe,
+
+    /** Where the recipes came from, and on what terms. */
+    sources: storage.getLibrarySources,
+  },
+
   /* --- Offline support, for when it gets in the way while building ---
      The service worker's job is to serve saved copies of the app's files.
      That is exactly right in the barn and exactly wrong while you are
@@ -639,6 +731,12 @@ Joel's Brew Barn — console commands
 
   brew.go('brewday')           jump to a screen
                                box | detail | editor | brewday | settings
+                               library | libitem
+
+  brew.library.load()          fetch the 1,200-recipe starter library
+  brew.library.list()          every library recipe, once loaded
+  brew.library.copy(id)        copy one into the recipe box
+  brew.library.sources()       where they came from, and on what terms
 
   brew.offline.status()        is offline support on, and what is saved
   brew.offline.refresh()       clear the saved copies and reload

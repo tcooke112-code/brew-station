@@ -12,9 +12,11 @@ online and breaks the moment the Wi-Fi goes — which is the worst way for it
 to break, because you will not notice until you are standing in the barn.
 
 This compares the list against what the app really loads, in both
-directions, and says plainly if they have drifted apart.
+directions, and says plainly if they have drifted apart. It reads the
+<link> and <script> tags in index.html, the imports in every js file, and
+the data files those fetch at run time.
 
-Run it after adding any new .js, .css or image file.
+Run it after adding any new .js, .css, .json or image file.
 """
 
 import json
@@ -39,8 +41,17 @@ def needed_files():
     needed.update(re.findall(r'(?:href|src)="([^"]+)"', html))
 
     for js in pathlib.Path("js").glob("*.js"):
-        for imported in re.findall(r"from '\./([^']+)'", js.read_text()):
+        text = js.read_text()
+
+        for imported in re.findall(r"from '\./([^']+)'", text):
             needed.add("js/" + imported)
+
+        # Files fetched at run time rather than imported — the recipe
+        # library is one. These are the easiest kind to forget, because
+        # nothing fails until the Wi-Fi does: the app looks perfect, and
+        # the feature that needs the file is simply missing in the barn.
+        for path in re.findall(r"'(\./[^']+\.(?:json|css|png|svg|webmanifest))'", text):
+            needed.add(path.removeprefix("./"))
 
     # The service worker is fetched by the browser directly, never cached
     # by itself, and index.html is cached under "." as well as by name.

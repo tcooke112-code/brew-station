@@ -219,32 +219,42 @@ every affected recipe says so in its `notes`. The 240 DIY Dog recipes are the
 exception: they carry real mash steps and a real fermentation temperature, and
 those are used as published.
 
-## Wiring it into the app
+## How the app uses it
 
-Nothing in `js/` reads this file yet — that is a deliberate stopping point, not an
-oversight. The library wants a screen of its own, and it should **not** be poured
-into `localStorage`: 1,200 recipes is roughly a third of the browser's whole
-storage budget, and Joel's own recipes need that room.
+**It is wired in.** "Browse the library" on the Recipe Box opens it.
 
-The shape that fits the existing design:
+The one rule that shaped the design: **the library never goes into
+`localStorage`.** The browser gives the whole app about 5 MB there, and this
+file is 2 MB. Pouring it in would spend nearly half of Joel's room on recipes
+he did not write, and the browser would start refusing to save the ones he did.
 
-1. `storage.js` gains a `loadLibrary()` that `fetch`es this file once and holds it
-   in memory, read-only, alongside the box it already manages. It stays the only
-   file that touches stored data, so the rule still holds.
-2. A "Browse the library" screen filters it by the same style buttons the Recipe
-   Box already uses, with a search box over the top — lift `searchableText()`,
-   `queryMatcher()`, `matches()` and `score()` from
-   `tools/recipe-library/search-demo.mjs`, which is where they were written to
-   be read from.
-3. "Copy to my recipes" calls the existing `addRecipe()`, giving the copy a fresh
-   `r_...` id. From that moment it is Joel's: editable, deletable, exported in his
-   backups.
-4. `service-worker.js` adds `./data/recipe-library.json` to `APP_FILES` and gets a
-   new `CACHE_NAME`, so the library works in the barn with the internet down.
+So it is loaded as a file and held in memory, read-only, beside the box rather
+than inside it:
 
-Until step 1 exists, the file can also just be imported through the existing
-backup screen — it is close enough to a backup's shape to be a quick way to see
-real recipes in the app.
+| Piece | What it does |
+| --- | --- |
+| `js/storage.js` | `loadLibrary()` fetches this file once and keeps it in memory. Still the only file that touches stored data, so that rule holds |
+| `js/library.js` | The browse screen, the search, and the one library recipe screen |
+| `index.html` | Two more screens, `screen-library` and `screen-libitem` |
+| `service-worker.js` | Lists this file, so the whole library works with the Wi-Fi off |
+
+Three details worth knowing if you change any of it:
+
+- **The library is fetched on first use, not at launch.** 2 MB is a lot to make
+  every start wait for, when the screen Joel actually opens is his own recipes.
+  Opening the browse screen is what triggers it; it says so while it waits.
+- **Only a screenful of results is drawn at a time** (60, then "Show more").
+  Building 1,200 cards to show him the first ten would make the iPad think
+  about it.
+- **"Add to my recipes" makes a copy**, with a fresh `r_...` id. From that
+  moment it is an ordinary recipe: editable, deletable, brewable, and in his
+  backups. The library's own original is untouched.
+
+  The copy folds `description`, `tips` and `taste` into the recipe's `notes`,
+  and drops `flavour` and `source`. That is deliberate. Those fields are not
+  part of what a recipe *is*, so the editor does not know about them and would
+  silently lose them the first time he saved a change. `notes` is a real recipe
+  field, so the words survive.
 
 ## Rebuilding it
 

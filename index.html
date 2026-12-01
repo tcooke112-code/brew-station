@@ -2,7 +2,7 @@
 <!-- ==========================================================================
      Joel's Brew Barn
      --------------------------------------------------------------------------
-     All five screens live in this one file, stacked on top of each other.
+     All seven screens live in this one file, stacked on top of each other.
      Only one is visible at a time: the one carrying the class "is-active".
      js/app.js does the swapping.
 
@@ -81,7 +81,8 @@
 
   </div>
 
-  <footer class="screen__foot">
+  <footer class="screen__foot screen__foot--split">
+    <button class="btn btn--quiet" data-go="library">Browse the library</button>
     <button class="btn btn--big" data-go="editor">+ New Recipe</button>
   </footer>
 
@@ -254,6 +255,69 @@
   </div>
 
 </section>
+
+<!-- ======================================================================
+     SCREEN 6 — THE STARTER LIBRARY (browse and search 1,200 recipes)
+     ----------------------------------------------------------------------
+     These recipes are not Joel's and are not in his recipe box. They are
+     read from data/recipe-library.json, which the app ships with, and he
+     copies the ones he likes across. js/library.js fills this in.
+     ====================================================================== -->
+<section class="screen" id="screen-library">
+
+  <header class="topbar">
+    <button class="btn btn--quiet" data-go="box">&larr; Recipe Box</button>
+    <h1 class="topbar__title">Recipe Library</h1>
+    <span class="topbar__spacer"></span>
+  </header>
+
+  <div class="screen__body">
+
+    <p class="panel__note">
+      1,200 recipes to borrow from. Search by flavour &mdash; try
+      <strong>peachy</strong>, <strong>coffee</strong>, <strong>smoky</strong>
+      or <strong>banana</strong> &mdash; or by a hop, malt or beer name.
+    </p>
+
+    <div class="filters" id="lib-filters" role="group" aria-label="Filter the library by style"></div>
+
+    <div class="searchrow">
+      <input class="search" type="search" id="lib-search"
+             placeholder="Search by flavour, hop or name" autocomplete="off">
+      <span class="count" id="lib-count"></span>
+    </div>
+
+    <div class="cards" id="lib-cards"></div>
+
+  </div>
+
+</section>
+
+
+<!-- ======================================================================
+     SCREEN 7 — ONE LIBRARY RECIPE
+     ----------------------------------------------------------------------
+     Laid out exactly like one of Joel's own recipes, because it is the same
+     code drawing it (recipeDetailParts in js/ui.js). The difference is the
+     footer: this one cannot be brewed or edited until it is his.
+     ====================================================================== -->
+<section class="screen" id="screen-libitem">
+
+  <header class="topbar">
+    <button class="btn btn--quiet" data-go="library">&larr; Library</button>
+    <h1 class="topbar__title" id="libitem-title">Library recipe</h1>
+    <span class="topbar__spacer"></span>
+  </header>
+
+  <div class="screen__body" id="libitem-body"></div>
+
+  <footer class="screen__foot screen__foot--stack">
+    <p class="foot__note" id="libitem-held" hidden></p>
+    <button class="btn btn--big" id="lib-add" type="button">ADD TO MY RECIPES</button>
+  </footer>
+
+</section>
+
 
 <!-- ======================================================================
      THE CONFIRMATION DIALOG
