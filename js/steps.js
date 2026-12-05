@@ -1,5 +1,5 @@
 /* ==========================================================================
-   Joel's Brew Barn — steps.js
+   Working Dog Brewery — steps.js
    --------------------------------------------------------------------------
    Turning a recipe into the list of things to actually do.
 

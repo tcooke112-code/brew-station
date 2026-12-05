@@ -1,5 +1,5 @@
 /* ==========================================================================
-   Joel's Brew Barn — model.js
+   Working Dog Brewery — model.js
    --------------------------------------------------------------------------
    What a recipe IS. The shape, the allowed values, how to check one is
    sensible, and four real recipes to start with.

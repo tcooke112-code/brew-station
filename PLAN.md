@@ -3,6 +3,22 @@
 Written Nov 27, 2026. Covers **Version 1 only** (the app). Later phases stay possible but
 are not built.
 
+> **Renamed Nov 30, 2026.** The app was built as "Joel's Brew Barn" and is now
+> **Working Dog Brewery**, mascot a Saint Bernard, after input from Joel's kids. The
+> green-and-yellow livery stays, now read as the colours of working equipment — a working
+> dog and a working tractor — rather than as a John Deere costume.
+>
+> Two identifiers deliberately keep the old name, and should not be tidied up:
+> `STORAGE_KEY` in `js/storage.js` (it is the address recipes are filed under on a device;
+> renaming it orphans every recipe already saved) and the `brew-barn-backup-*.json` export
+> filename in `js/backup.js` (`.gitignore` matches `brew-barn-*.json` to keep Joel's
+> recipes out of the public repo, so renaming the export steps out from behind that guard).
+>
+> Where the old name appears below it is left as the historical record of what was built
+> and tested at the time. `Brewstation_Brief.md` is untouched for the same reason: it is
+> the family's original brief, including their own suggestion of a wood-burned
+> "Joel's Brew Barn" nameplate for the physical build.
+
 ---
 
 ## Decisions already made
@@ -13,6 +29,7 @@ are not built.
 | Starter recipes | 3–4 hand-written sample recipes (one extract, one all-grain, mixed styles). |
 | Brew-day steps | Generated automatically from the recipe's type and numbers. Editable later. |
 | Hosting | GitHub + GitHub Pages, folded in early since Timothy has an account. |
+| Name | **Working Dog Brewery** (Nov 30, 2026). Was "Joel's Brew Barn". |
 | Default batch size | 5 gallons, pre-filled in the editor and changeable per recipe. |
 | Styles | Eight: IPA, Lager, Ale, Stout, Porter, Wheat, Sour, Other. |
 | Reading distance | 2–3 feet at the ledge. Sets the base type sizes. |
@@ -289,7 +306,7 @@ Each step ends with a test you run in your browser. Nothing moves on until its t
 
 | # | Step | Your test in the browser |
 | --- | --- | --- |
-| 0 | **Setup** — folder, git, local server, a blank page | `http://localhost:8000` shows "Joel's Brew Barn" |
+| 0 | **Setup** — folder, git, local server, a blank page | `http://localhost:8000` shows the app name (then "Joel's Brew Barn") |
 | 1 | **Theme and shell** — green/yellow, big type, five empty screens, navigation | Click between all five screens; read the text from arm's length |
 | 2 | **Data layer** — `storage.js` plus the sample recipes | Browser console: `brew.listRecipes()` lists 4 recipes; reload, still 4 |
 | 3 | **Recipe Box** — cards, style filters, search | Tap **IPA**: only IPAs show. Type "stout": the stout shows |

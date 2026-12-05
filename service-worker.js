@@ -1,5 +1,5 @@
 /* ==========================================================================
-   Joel's Brew Barn — service-worker.js
+   Working Dog Brewery — service-worker.js
    --------------------------------------------------------------------------
    This is what makes the app work with no internet.
 
@@ -38,10 +38,11 @@
    nothing on screen explaining why.
    ========================================================================== */
 
-/* v5: the starter recipe library, with its browse and search screens. The
-   library JSON is listed below like any other file, so the whole 1,200
-   recipes are searchable in the barn with the Wi-Fi off. */
-const CACHE_NAME = 'brew-barn-v5';
+/* v7: the starter recipe library, with its browse and search screens,
+   meeting the refined mark from v6. The library JSON is listed below like
+   any other file, so the whole 1,200 recipes are searchable in the barn
+   with the Wi-Fi off. */
+const CACHE_NAME = 'brew-barn-v7';
 
 /* Everything the app needs to start. If a file is missing from this list,
    the app will work online and break offline, which is the worst way for

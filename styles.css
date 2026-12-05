@@ -1,5 +1,5 @@
 /* ==========================================================================
-   Joel's Brew Barn — theme and app shell
+   Working Dog Brewery — theme and app shell
    --------------------------------------------------------------------------
    Read this top block and you understand the rest. Every colour and every
    size is named once here and used by name below, so changing the green or
@@ -7,38 +7,91 @@
    ========================================================================== */
 
 :root {
-  /* --- Colours: deep green barn, tractor yellow --------------------- */
-  --green-deepest: #0b2410;   /* the page behind everything */
-  --green-deep:    #123018;   /* panels and cards */
-  --green-mid:     #1d4a26;   /* edges and dividers */
-  --green-bright:  #367c2b;   /* the tractor green, for accents */
+  /* --- Colours ------------------------------------------------------
+     Green and yellow are the livery of working equipment: Joel's John
+     Deere nod, and the brewery's house colours. Brass is the hardware
+     the brief asks for -- it is only ever a rule, a keyline or a quiet
+     label, never something that has to be read from across the barn.
+     Cream and yellow together are the dog's own markings, which is why
+     the mark in the top bar needs no colour of its own. ------------- */
+  --green-deepest: #0a1f0e;   /* the barn wall behind everything */
+  --green-deep:    #14311a;   /* plates: cards, panels, the bars */
+  --green-mid:     #27512e;   /* edges and dividers */
+  --green-bright:  #3f7a2e;   /* the tractor green, for accents */
 
-  --yellow:        #ffde00;   /* headings and the big buttons */
-  --yellow-dim:    #c9b000;   /* a pressed yellow */
+  --yellow:        #ffde00;   /* the wordmark and the big buttons */
+  --yellow-dim:    #cfa800;   /* the struck edge under a button, and its
+                                 colour while pressed */
+
+  --brass:         #b4925c;   /* hardware: keylines, rules, quiet labels */
+  --brass-dim:     #6f5a39;   /* the same, recessed into a plate */
 
   --cream:         #f4f1e0;   /* ordinary reading text */
-  --cream-dim:     #a8a996;   /* labels and quieter text */
+  --cream-dim:     #9fa38c;   /* labels and quieter text */
   --rust:          #b4472b;   /* delete, and nothing else */
 
+  /* --- Typefaces ----------------------------------------------------
+     Two voices, and the split is the rule: NUMBERS ARE MACHINE, WORDS
+     ARE HAND.
+
+     --face-plate is the condensed lettering stamped on farm implements
+     and feed sacks. It takes the wordmark, every heading, every button
+     and every number. Being condensed is not only the look: it fits
+     more readable letter per inch of screen, which is exactly what a
+     brewer reading at arm's length needs.
+
+     --face-read is for prose -- step instructions, notes, ingredient
+     names. Joel's recipes live on paper today, and a serif says
+     notebook.
+
+     Both are already on every Mac and iPad, so nothing is fetched and
+     the app still works with no internet. The fallbacks matter only on
+     the Raspberry Pi, where the text simply sets a little wider. ---- */
+  --face-plate: "Avenir Next Condensed", "Avenir Next", "Helvetica Neue",
+                Arial, sans-serif;
+  --face-read:  Georgia, "Iowan Old Style", "Times New Roman", serif;
+
   /* --- Type sizes, for standing 2-3 feet from a 10in screen ---------
-     All in `rem` — a multiple of the page's base size. Because they all
+     All in `rem` -- a multiple of the page's base size. Because they all
      hang off one base, the text-size setting scales every one of them by
      changing that single number. --------------------------------------- */
-  --size-label:    1rem;      /* 16px — labels, quiet text */
-  --size-body:     1.25rem;   /* 20px — ordinary reading */
-  --size-card:     1.75rem;   /* 28px — recipe names */
-  --size-button:   2rem;      /* 32px — the NEXT button */
-  --size-step:     2.75rem;   /* 44px — brew-day step titles */
-  --size-timer:    5rem;      /* 80px — the countdown */
+  --size-label:    1rem;      /* 16px -- labels, quiet text */
+  --size-body:     1.25rem;   /* 20px -- ordinary reading */
+  --size-card:     1.75rem;   /* 28px -- recipe names */
+  --size-button:   2rem;      /* 32px -- the NEXT button */
+  --size-step:     3rem;      /* 48px -- brew-day step titles */
+  --size-timer:    5.5rem;    /* 88px -- the countdown */
 
-  /* --- Spacing and shape -------------------------------------------- */
+  /* --- Spacing and shape --------------------------------------------
+     Two radii, not one. A plate is bolted flat to a wall and is nearly
+     square; a button is a switch cap and is softened just enough to
+     read as something you press. Using one radius for both is what
+     makes an interface look like it came out of a kit. -------------- */
+  --gap-tight:     0.5rem;
   --gap:           1rem;
   --gap-big:       2rem;
-  --radius:        0.75rem;
+  --radius:        3px;       /* plates: cards, panels, fields */
+  --radius-key:    6px;       /* buttons */
   --touch:         3.5rem;    /* nothing tappable is smaller than this */
 }
 
 * { box-sizing: border-box; }
+
+/* The app had no visible focus state at all, so a keyboard -- or the
+   physical buttons planned for the wooden case -- had no way of showing
+   where it was. Brass reads against every surface here except the yellow
+   buttons, which take the dark ring instead. */
+:focus-visible {
+  outline: 3px solid var(--brass);
+  outline-offset: 2px;
+}
+
+.btn--big:focus-visible,
+.btn--next:focus-visible,
+.chip.is-on:focus-visible,
+.toggle__opt.is-on:focus-visible {
+  outline-color: var(--green-deepest);
+}
 
 /* The `hidden` attribute hides an element by setting `display: none` in the
    browser's own stylesheet — but any `display` we set ourselves beats it,
@@ -56,12 +109,23 @@ body {
   margin: 0;
   height: 100vh;
   overflow: hidden;           /* each screen scrolls on its own, not the page */
-  background: var(--green-deepest);
   color: var(--cream);
   font-size: var(--size-body);
-  line-height: 1.5;
-  font-family: "Helvetica Neue", Helvetica, Arial, system-ui, sans-serif;
+  line-height: 1.55;
+  font-family: var(--face-read);
   -webkit-text-size-adjust: 100%;
+
+  /* Barn siding: board seams every 60px, drawn by the browser rather
+     than loaded from anywhere, so it costs nothing and cannot break
+     when the internet does. Kept faint deliberately -- it should be
+     something you notice second, never something competing with the
+     step you are meant to be reading. */
+  background-color: var(--green-deepest);
+  background-image: repeating-linear-gradient(
+    90deg,
+    rgb(0 0 0 / 0)     0px 62px,
+    rgb(0 0 0 / 0.18) 62px 64px
+  );
 }
 
 /* ==========================================================================
@@ -77,6 +141,14 @@ body {
 
 .screen.is-active {
   display: flex;
+}
+
+/* Brew day gets a flat wall. The siding is welcome on the screens you
+   browse, but this is the one screen a brewer reads mid-task, and a
+   field of seams behind a step title is exactly the kind of decoration
+   that costs more than it gives. */
+.screen--brewday {
+  background: var(--green-deepest);
 }
 
 .screen__body {
@@ -118,15 +190,43 @@ body {
   gap: var(--gap);
   padding: var(--gap) var(--gap-big);
   background: var(--green-deep);
+  /* A dark edge with a brass line struck under it: the plate, then its
+     hardware. The shadow takes no space, so it draws over the first
+     two pixels of the body rather than pushing it down. */
   border-bottom: 2px solid var(--green-mid);
+  box-shadow: 0 2px 0 var(--brass-dim);
   min-height: var(--touch);
+}
+
+/* The maker's mark: a Saint Bernard, in the top bar of the recipe box
+   and nowhere else. It belongs beside the wordmark, so the home screen
+   reads as the front of the thing and the working screens stay plain. */
+.mark {
+  /* Not square any more: the mark is a bust, 100 x 114, cut off at the
+     neck the way a stamped mark is. */
+  width: 2.65rem;
+  height: 3rem;
+  flex-shrink: 0;
+  display: block;
+}
+
+/* Where the mark is present -- the recipe box only -- the wordmark sits
+   beside it rather than centred in the bar. A nameplate reads left to
+   right from its mark; a centred title with a logo stranded off to one
+   side is the layout of a web page, not of a plate on a wall. */
+.mark + .topbar__title {
+  text-align: left;
 }
 
 .topbar__title {
   flex: 1;
   margin: 0;
   color: var(--yellow);
+  font-family: var(--face-plate);
   font-size: var(--size-card);
+  font-weight: 700;
+  letter-spacing: 0.055em;
+  text-transform: uppercase;
   text-align: center;
   white-space: nowrap;
   overflow: hidden;
@@ -140,13 +240,41 @@ body {
   flex-shrink: 0;
 }
 
-.topbar__counter {
+/* Where he is in the brew day. The step number is what he is looking
+   for mid-boil and the recipe name is only reassurance, so they are two
+   lines with two weights rather than one string joined by a dot. */
+.bd-where {
   flex: 1;
-  text-align: center;
-  color: var(--cream-dim);
-  font-size: var(--size-body);
-  letter-spacing: 0.08em;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.1rem;
+  line-height: 1.15;
+  min-width: 0;
 }
+
+.bd-where__step {
+  color: var(--yellow);
+  font-family: var(--face-plate);
+  font-size: var(--size-body);
+  font-weight: 700;
+  letter-spacing: 0.1em;
+}
+
+.bd-where__recipe {
+  max-width: 100%;
+  color: var(--brass);
+  font-family: var(--face-read);
+  font-size: var(--size-label);
+  font-style: italic;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+/* The progress bar carries the brass rule on this screen, so the bar
+   itself is not drawn over by the one under the top bar. */
+.screen--brewday .topbar { box-shadow: none; }
 
 /* ==========================================================================
    FOOTER
@@ -156,6 +284,7 @@ body {
   padding: var(--gap) var(--gap-big) var(--gap-big);
   background: var(--green-deep);
   border-top: 2px solid var(--green-mid);
+  box-shadow: 0 -2px 0 var(--brass-dim);
   display: flex;
   justify-content: center;
 }
@@ -178,10 +307,12 @@ body {
 }
 
 .foot__note {
-  color: var(--yellow);
-  font-size: var(--size-label);
-  text-align: center;
   margin: 0;
+  color: var(--yellow);
+  font-family: var(--face-plate);
+  font-size: var(--size-label);
+  letter-spacing: 0.02em;
+  text-align: center;
 }
 
 /* ==========================================================================
@@ -189,14 +320,34 @@ body {
    ========================================================================== */
 
 .btn {
-  font-family: inherit;
+  font-family: var(--face-plate);
   font-size: var(--size-body);
   font-weight: 700;
-  border-radius: var(--radius);
+  letter-spacing: 0.03em;
+  border-radius: var(--radius-key);
   border: 2px solid transparent;
   min-height: var(--touch);
   padding: 0 var(--gap-big);
   cursor: pointer;
+}
+
+/* The yellow buttons are the hardware on this thing, so they are built
+   to look pressable: a solid struck edge below the cap, which collapses
+   as the cap travels down under a thumb. There is no hover on a tablet
+   and no feel through a glove, so this travel is the only confirmation
+   a wet hand gets that the press landed. */
+.btn--big,
+.btn--next {
+  background: var(--yellow);
+  color: var(--green-deepest);
+  box-shadow: 0 4px 0 var(--yellow-dim);
+}
+
+.btn--big:active,
+.btn--next:active {
+  background: var(--yellow-dim);
+  box-shadow: 0 1px 0 var(--yellow-dim);
+  transform: translateY(3px);
 }
 
 .btn--quiet {
@@ -208,13 +359,10 @@ body {
 .btn--quiet:disabled { color: var(--cream-dim); opacity: 0.5; cursor: default; }
 
 .btn--big {
-  background: var(--yellow);
-  color: var(--green-deepest);
   font-size: var(--size-button);
   min-height: 4.5rem;
   min-width: 16rem;
 }
-.btn--big:active { background: var(--yellow-dim); }
 
 .btn--danger {
   background: transparent;
@@ -227,22 +375,25 @@ body {
    Next is pressed fifteen times a brew day, Back is a correction. */
 .btn--next {
   flex: 3;
-  background: var(--yellow);
-  color: var(--green-deepest);
   font-size: var(--size-button);
   min-height: 5.5rem;
-  letter-spacing: 0.05em;
+  letter-spacing: 0.08em;
 }
-.btn--next:active { background: var(--yellow-dim); }
 
 .btn--back {
   flex: 1;
-  background: transparent;
+  background: var(--green-deepest);
   color: var(--cream);
   border-color: var(--green-mid);
+  box-shadow: 0 4px 0 var(--green-mid);
   min-height: 5.5rem;
+  letter-spacing: 0.08em;
 }
-.btn--back:active { background: var(--green-mid); }
+.btn--back:active {
+  background: var(--green-mid);
+  box-shadow: 0 1px 0 var(--green-mid);
+  transform: translateY(3px);
+}
 
 /* ==========================================================================
    RECIPE BOX — filters, search, cards
@@ -255,9 +406,9 @@ body {
 }
 
 .chip {
-  font-family: inherit;
+  font-family: var(--face-plate);
   font-size: var(--size-body);
-  background: transparent;
+  background: var(--green-deep);
   color: var(--cream);
   border: 2px solid var(--green-mid);
   border-radius: var(--radius);
@@ -272,6 +423,7 @@ body {
   border-color: var(--yellow);
   font-weight: 700;
 }
+.chip:active { border-color: var(--brass); }
 
 .searchrow {
   display: flex;
@@ -288,7 +440,7 @@ body {
 }
 
 .search {
-  font-family: inherit;
+  font-family: var(--face-read);
   font-size: var(--size-body);
   flex: 1;
   min-width: 0;
@@ -299,36 +451,57 @@ body {
   border: 2px solid var(--green-mid);
   border-radius: var(--radius);
 }
-.search::placeholder { color: var(--cream-dim); }
+.search::placeholder { color: var(--cream-dim); font-style: italic; }
 
 .cards {
   display: grid;
   /* "as many columns as fit, each at least 20rem wide" — one column on the
-     iPad in portrait, two or three on a laptop, with no extra code. */
-  grid-template-columns: repeat(auto-fill, minmax(20rem, 1fr));
+     iPad in portrait, two or three on a laptop, with no extra code.
+
+     The `min(20rem, 100%)` matters: 20rem is measured against the text
+     size, so at Extra large it is 440px, and on a narrow screen a 440px
+     minimum track pushed the cards off the right edge. Capping the
+     minimum at the width of the screen makes it fall back to one
+     column instead of overflowing. */
+  grid-template-columns: repeat(auto-fill, minmax(min(20rem, 100%), 1fr));
   gap: var(--gap);
 }
 
+/* A recipe card is a stall nameplate: a dark plate with a brass keyline
+   struck a few millimetres inside its edge. Two inset rings do it -- the
+   first paints the gap in the plate's own colour, the second draws the
+   line -- so there is no extra element and nothing to keep in step. */
 .card {
-  font-family: inherit;
+  font-family: var(--face-read);
   text-align: left;
   display: flex;
   flex-direction: column;
-  gap: 0.5rem;
+  gap: var(--gap-tight);
   padding: var(--gap-big);
   background: var(--green-deep);
   border: 2px solid var(--green-mid);
   border-radius: var(--radius);
+  box-shadow:
+    inset 0 0 0 5px var(--green-deep),
+    inset 0 0 0 6px var(--brass-dim);
   cursor: pointer;
   color: var(--cream);
 }
-.card:active { border-color: var(--yellow); }
+
+.card:active {
+  border-color: var(--yellow);
+  box-shadow:
+    inset 0 0 0 5px var(--green-deep),
+    inset 0 0 0 6px var(--brass);
+}
 
 .card__name {
   color: var(--yellow);
+  font-family: var(--face-plate);
   font-size: var(--size-card);
   font-weight: 700;
-  line-height: 1.2;
+  letter-spacing: 0.02em;
+  line-height: 1.1;
 }
 
 .card__meta {
@@ -339,16 +512,21 @@ body {
   font-size: var(--size-label);
 }
 
+/* Stamped into the plate rather than stuck on it: no fill, a brass
+   outline, brass lettering. All-grain and extract are the two things
+   this app genuinely treats differently, so the mark earns its place. */
 .badge {
-  background: var(--green-bright);
-  color: var(--cream);
-  border-radius: 0.4rem;
-  padding: 0.2rem 0.6rem;
-  font-size: 0.85rem;
+  font-family: var(--face-plate);
+  background: transparent;
+  color: var(--brass);
+  border: 1px solid var(--brass-dim);
+  border-radius: 2px;
+  padding: 0.1rem 0.5rem;
+  font-size: 0.9rem;
   font-weight: 700;
-  letter-spacing: 0.06em;
+  letter-spacing: 0.1em;
 }
-.badge--alt { background: var(--green-mid); }
+.badge--alt { color: var(--cream-dim); border-color: var(--green-mid); }
 
 /* --------------------------------------------------------------------------
    THE LIBRARY'S EXTRA CARD LINES
@@ -362,8 +540,9 @@ body {
 /* "In your recipes" — he has taken this one before. */
 .card__held {
   margin-left: auto;
-  color: var(--green-bright);
-  font-weight: 700;
+  color: var(--brass);
+  font-family: var(--face-plate);
+  letter-spacing: 0.06em;
   white-space: nowrap;
 }
 
@@ -371,8 +550,9 @@ body {
    card is a decision, not the recipe. */
 .card__taste {
   color: var(--cream);
+  font-family: var(--face-read);     /* prose, not plate lettering */
   font-size: var(--size-label);
-  line-height: 1.4;
+  line-height: 1.45;
 
   /* Clamp to three lines with an ellipsis. -webkit- prefixed because that
      is what every browser actually implements, Safari included. */
@@ -392,7 +572,13 @@ body {
    PANELS AND FORM FIELDS
    ========================================================================== */
 
+/* Capped, because a panel holds prose and form fields and neither is
+   readable at 1200px wide. The recipe grid above is deliberately NOT
+   capped: a library should use the whole screen, a thing you read
+   should not. That difference is worth seeing. */
 .panel {
+  width: 100%;
+  max-width: 56rem;
   background: var(--green-deep);
   border: 2px solid var(--green-mid);
   border-radius: var(--radius);
@@ -403,28 +589,59 @@ body {
   align-items: flex-start;
 }
 
+/* Was tracked-out capitals over every block, which is the commonest
+   tell of a generated page and shouts at a brewer who only wanted a
+   heading. Sentence case in the plate face, with a brass rule running
+   out to the edge: the rule marks the boundary, so the letters do not
+   have to. */
 .panel__head {
   margin: 0;
+  width: 100%;
+  display: flex;
+  align-items: center;
+  gap: var(--gap);
   color: var(--yellow);
-  font-size: var(--size-body);
-  letter-spacing: 0.08em;
-  text-transform: uppercase;
+  font-family: var(--face-plate);
+  font-size: var(--size-card);
+  font-weight: 700;
+  letter-spacing: 0.01em;
+}
+
+.panel__head::after {
+  content: "";
+  flex: 1;
+  height: 1px;
+  background: var(--brass-dim);
 }
 
 /* A small heading inside a panel, for marking whose words follow: the
-   brewery's own, or ours worked out from the ingredients. */
+   brewery's own, or ours worked out from the ingredients. Built like
+   .ing__group, because it does the same job in the same place. */
 .panel__label {
-  color: var(--cream-dim);
+  margin: var(--gap-big) 0 0.25rem;
+  width: 100%;
+  display: flex;
+  align-items: center;
+  gap: var(--gap);
+  color: var(--brass);
+  font-family: var(--face-read);
   font-size: var(--size-label);
-  text-transform: uppercase;
-  letter-spacing: 0.06em;
-  margin: var(--gap) 0 0.25rem;
+  font-style: italic;
+}
+
+.panel__label::after {
+  content: "";
+  flex: 1;
+  height: 1px;
+  background: var(--brass-dim);
 }
 
 .panel__note {
   margin: 0;
+  max-width: 62ch;
   color: var(--cream);
   font-size: var(--size-label);
+  line-height: 1.6;
 }
 
 .field {
@@ -435,13 +652,14 @@ body {
 }
 
 .field__label {
-  color: var(--cream-dim);
+  color: var(--brass);
+  font-family: var(--face-plate);
   font-size: var(--size-label);
-  letter-spacing: 0.04em;
+  letter-spacing: 0.06em;
 }
 
 .field__input {
-  font-family: inherit;
+  font-family: var(--face-read);
   font-size: var(--size-body);
   width: 100%;
   min-height: var(--touch);
@@ -461,7 +679,7 @@ body {
 .toggle--wide { width: 100%; }
 
 .toggle__opt {
-  font-family: inherit;
+  font-family: var(--face-plate);
   font-size: var(--size-body);
   flex: 1;
   min-width: 8rem;
@@ -474,6 +692,7 @@ body {
 }
 .toggle__opt.is-on {
   background: var(--yellow);
+  box-shadow: 0 3px 0 var(--yellow-dim);
   color: var(--green-deepest);
   border-color: var(--yellow);
   font-weight: 700;
@@ -496,12 +715,21 @@ body {
   font-size: var(--size-body);
 }
 
+/* Numbers are machine, words are hand: anything measured is set in the
+   plate face with figures of equal width, so a column of amounts lines
+   up and can be scanned without reading. */
+.summary__item:last-child {
+  font-family: var(--face-plate);
+  font-variant-numeric: tabular-nums;
+}
+
 /* One ingredient line: amount, name, and when it goes in.
    A grid rather than a table, because a three-column grid collapses
    gracefully on a narrow screen and a table does not. */
 .ing {
   display: grid;
-  grid-template-columns: 7rem 1fr auto;
+  max-width: 44rem;
+  grid-template-columns: 7rem minmax(0, 1fr) auto;
   gap: var(--gap);
   align-items: baseline;
   width: 100%;
@@ -511,47 +739,72 @@ body {
 
 .ing__amount {
   color: var(--yellow);
+  font-family: var(--face-plate);
   font-weight: 700;
   font-variant-numeric: tabular-nums;   /* amounts line up down the column */
 }
 
 .ing__name   { color: var(--cream); }
 
+/* When a hop goes in is half of what a hop line says, so it is read at
+   the same size as the name rather than tucked away as a footnote. */
 .ing__timing {
-  color: var(--cream-dim);
-  font-size: var(--size-label);
+  color: var(--brass);
+  font-family: var(--face-plate);
+  font-size: var(--size-body);
+  font-variant-numeric: tabular-nums;
   text-align: right;
   white-space: nowrap;
 }
 
 /* The group headings: Mash grain, Hops, Yeast... */
+/* Was tracked-out capitals. Now the brass rule carries the boundary and
+   the words are left to be words -- set in the reading face, because a
+   group of ingredients is a heading in a notebook, not a system label. */
 .ing__group {
-  margin: var(--gap) 0 0;
+  margin: var(--gap-big) 0 0;
   width: 100%;
-  color: var(--cream-dim);
-  font-size: var(--size-label);
-  letter-spacing: 0.1em;
-  text-transform: uppercase;
+  display: flex;
+  align-items: center;
+  gap: var(--gap);
+  color: var(--brass);
+  font-family: var(--face-read);
+  font-size: var(--size-body);
+  font-style: italic;
+  font-weight: 400;
 }
+
+.ing__group::after {
+  content: "";
+  flex: 1;
+  height: 1px;
+  background: var(--brass-dim);
+}
+
 .ing__group:first-child { margin-top: 0; }
 
 /* A "label — value" line, used for mash, boil and fermentation. */
 .fact {
   display: grid;
-  grid-template-columns: 10rem 1fr;
+  max-width: 44rem;
+  grid-template-columns: 10rem minmax(0, 1fr);
   gap: var(--gap);
   width: 100%;
   padding: 0.35rem 0;
 }
 
 .fact__label {
-  color: var(--cream-dim);
-  font-size: var(--size-label);
-  letter-spacing: 0.06em;
-  text-transform: uppercase;
+  color: var(--brass);
+  font-family: var(--face-read);
+  font-size: var(--size-body);
+  font-style: italic;
 }
 
-.fact__value { color: var(--cream); }
+.fact__value {
+  color: var(--cream);
+  font-family: var(--face-plate);
+  font-variant-numeric: tabular-nums;
+}
 
 @media (max-width: 40rem) {
   .ing  { grid-template-columns: 5.5rem 1fr; }
@@ -567,12 +820,22 @@ body {
   margin: 0;
   padding-left: 1.8rem;
   width: 100%;
+  max-width: 44rem;
   color: var(--cream);
 }
 
 .steplist__item {
-  padding: 0.4rem 0;
+  padding: 0.5rem 0;
   border-bottom: 1px solid var(--green-mid);
+}
+
+/* The numbers the browser puts on an ordered list are the step numbers,
+   and a brew day genuinely is a sequence, so they are structure rather
+   than decoration and are allowed to look like it. */
+.steplist__item::marker {
+  color: var(--brass);
+  font-family: var(--face-plate);
+  font-weight: 700;
 }
 .steplist__item:last-child { border-bottom: none; }
 
@@ -588,12 +851,13 @@ body {
 /* Small labels marking a step that has a timer, a target temperature, or
    something to add part way through. */
 .tag {
-  padding: 0.15rem 0.5rem;
-  border-radius: 0.4rem;
+  padding: 0.1rem 0.5rem;
+  border-radius: 2px;
   border: 1px solid var(--green-mid);
   color: var(--cream-dim);
-  font-size: 0.8rem;
-  letter-spacing: 0.04em;
+  font-family: var(--face-plate);
+  font-size: 0.9rem;
+  letter-spacing: 0.06em;
   white-space: nowrap;
 }
 
@@ -622,7 +886,9 @@ body {
 .confirm__title {
   margin: 0 0 var(--gap);
   color: var(--yellow);
+  font-family: var(--face-plate);
   font-size: var(--size-card);
+  font-weight: 700;
 }
 
 .confirm__body {
@@ -726,8 +992,9 @@ body {
 .problems__head {
   margin: 0 0 var(--gap);
   color: var(--rust);
-  font-size: var(--size-body);
-  letter-spacing: 0.04em;
+  font-family: var(--face-plate);
+  font-size: var(--size-card);
+  font-weight: 700;
 }
 
 .problems__list {
@@ -753,7 +1020,9 @@ body {
 .empty__head {
   margin: 0;
   color: var(--cream);
+  font-family: var(--face-plate);
   font-size: var(--size-card);
+  font-weight: 700;
 }
 
 .empty__note {
@@ -783,39 +1052,61 @@ body {
   margin: 0;
   max-width: min(24ch, 100%);
   color: var(--yellow);
+  font-family: var(--face-plate);
   font-size: var(--size-step);
-  line-height: 1.15;
+  font-weight: 700;
+  letter-spacing: 0.01em;
+  line-height: 1.05;
+  text-wrap: balance;          /* no orphaned last word on a two-line title */
   overflow-wrap: break-word;   /* a long ingredient name cannot overflow */
 }
 
+/* The instruction itself, in the reading face. Shorter measure and more
+   leading than the rest of the app: this is the one block of prose a
+   brewer actually reads standing up, mid-task, probably twice. */
 .bd-detail {
   margin: 0;
-  max-width: min(40ch, 100%);
+  max-width: min(34ch, 100%);
   color: var(--cream);
   font-size: var(--size-body);
+  line-height: 1.6;
   overflow-wrap: break-word;
 }
 
+/* A gauge, not a caption. On a mash step the temperature is the thing
+   he is standing there checking, so it is sized to be read at the same
+   distance as the step title. */
 .bd-temp {
   display: flex;
   align-items: baseline;
   gap: var(--gap);
   padding: var(--gap) var(--gap-big);
-  border: 2px solid var(--green-bright);
+  border: 2px solid var(--green-mid);
   border-radius: var(--radius);
   background: var(--green-deep);
-}
-.bd-temp__label {
-  color: var(--cream-dim);
-  font-size: var(--size-label);
-  letter-spacing: 0.1em;
-}
-.bd-temp__value {
-  color: var(--cream);
-  font-size: var(--size-card);
-  font-weight: 700;
+  box-shadow:
+    inset 0 0 0 4px var(--green-deep),
+    inset 0 0 0 5px var(--brass-dim);
 }
 
+.bd-temp__label {
+  color: var(--brass);
+  font-family: var(--face-read);
+  font-size: var(--size-body);
+  font-style: italic;
+}
+
+.bd-temp__value {
+  color: var(--cream);
+  font-family: var(--face-plate);
+  font-size: var(--size-button);
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+
+/* The countdown is what Joel looks at from the other side of the barn,
+   so the timer gets the full keyline treatment and the largest type in
+   the app. Everything else on a timed step is support. */
 .bd-timer {
   display: flex;
   flex-direction: column;
@@ -825,12 +1116,17 @@ body {
   background: var(--green-deep);
   border: 2px solid var(--green-mid);
   border-radius: var(--radius);
+  box-shadow:
+    inset 0 0 0 5px var(--green-deep),
+    inset 0 0 0 6px var(--brass);
 }
 
 .bd-timer__clock {
   color: var(--yellow);
+  font-family: var(--face-plate);
   font-size: var(--size-timer);
   font-weight: 700;
+  letter-spacing: 0.01em;
   line-height: 1;
   /* Makes every digit the same width, so the countdown does not jiggle
      as the numbers change. */
@@ -850,12 +1146,29 @@ body {
   .screen__body { padding: var(--gap); gap: var(--gap); }
   .topbar       { padding: 0.5rem var(--gap); }
   .topbar__spacer { display: none; }
-  /* Otherwise "Joel's Brew Barn" gets squeezed by the Settings button and
-     truncates to "Joel's Brew B...". */
-  .topbar__title { font-size: var(--size-body); }
+  /* The wordmark stacks rather than truncates. At the Extra large text
+     size on a phone "WORKING DOG BREWERY" cannot fit on one line beside
+     the mark and the Settings button, and a nameplate reading "W..." is
+     worse than one reading over two lines -- stacked wordmarks are what
+     a real plate does anyway when the name is long. */
+  .topbar__title {
+    font-size: var(--size-body);
+    /* The ellipsis from the base rule has to go with it: left on, it
+       clips every wrapped line instead of the one, and the nameplate
+       reads "W... DOG BR...". Wrapping freely makes the bar taller at
+       the biggest text size, which is the right trade -- someone who
+       asked for bigger text wants bigger text, not a shorter name. */
+    white-space: normal;
+    overflow: visible;
+    text-overflow: clip;
+    line-height: 1.02;
+  }
   .panel        { padding: var(--gap); }
   .btn--big     { min-width: 0; width: 100%; }
   .screen__foot { padding: var(--gap); }
+  /* 2rem either side is 76px of padding at the Large text size, before a
+     single letter is drawn. On a phone that is most of the width. */
+  .btn { padding: 0 var(--gap); }
   .screen__foot--split { flex-wrap: wrap; }
   .screen__foot--split .btn--big { order: -1; }
 }
@@ -864,9 +1177,13 @@ body {
    BREW DAY: progress bar, additions list, and the resume banner
    ========================================================================== */
 
+/* At 0.4rem this was a hairline nobody could see from three feet. It is
+   the only thing on the screen saying how much of the day is left, so
+   it is now a real bar with brass struck under it. */
 .bd-progress {
-  height: 0.4rem;
-  background: var(--green-deep);
+  height: 0.85rem;
+  background: var(--green-deepest);
+  border-bottom: 2px solid var(--brass-dim);
   flex-shrink: 0;
 }
 
@@ -898,12 +1215,17 @@ body {
 .bd-additions__when {
   min-width: 5rem;
   color: var(--yellow);
+  font-family: var(--face-plate);
   font-weight: 700;
   font-variant-numeric: tabular-nums;
   text-align: right;
 }
 
 /* The banner offering to pick up an abandoned brew day. */
+/* A plate like the others, but struck in brass rather than outlined in
+   yellow. It was shouting louder than the recipes themselves, and it is
+   an offer, not an alarm -- the only alarm in this app is the one that
+   says to put hops in the kettle. */
 .resume {
   display: flex;
   flex-wrap: wrap;
@@ -912,13 +1234,17 @@ body {
   gap: var(--gap);
   padding: var(--gap-big);
   background: var(--green-deep);
-  border: 2px solid var(--yellow);
+  border: 2px solid var(--green-mid);
   border-radius: var(--radius);
+  box-shadow:
+    inset 0 0 0 5px var(--green-deep),
+    inset 0 0 0 6px var(--brass);
 }
 
 .resume__head {
   margin: 0;
   color: var(--yellow);
+  font-family: var(--face-plate);
   font-size: var(--size-card);
   font-weight: 700;
 }
@@ -938,7 +1264,11 @@ body {
 
 @media (max-width: 40rem) {
   .resume__buttons { width: 100%; }
-  .resume__buttons .btn--big { flex: 1; min-width: 0; }
+  /* `flex: 1; min-width: 0` let RESUME shrink to 98px and spill its own
+     label across Discard, instead of wrapping. Giving it a whole row is
+     what it wanted: it is the button being offered, and Discard reads
+     perfectly well underneath it. */
+  .resume__buttons .btn--big { flex: 1 1 100%; }
 }
 
 /* ==========================================================================
@@ -970,14 +1300,20 @@ body {
   background: var(--yellow);
   color: var(--green-deepest);
   border-radius: var(--radius);
+  /* Struck in the plate's own dark, so even at full yellow it reads as
+     a stamped plate rather than a coloured rectangle. */
+  box-shadow:
+    inset 0 0 0 5px var(--yellow),
+    inset 0 0 0 7px var(--green-deepest);
   animation: alert-pulse 1.4s ease-in-out infinite;
 }
 
 .alert__head {
   margin: 0;
+  font-family: var(--face-plate);
   font-size: var(--size-card);
   font-weight: 700;
-  letter-spacing: 0.1em;
+  letter-spacing: 0.12em;
 }
 
 .alert__list {
@@ -988,15 +1324,26 @@ body {
 }
 
 .alert__list li {
+  font-family: var(--face-plate);
   font-size: var(--size-step);
   font-weight: 700;
-  line-height: 1.15;
+  line-height: 1.1;
   overflow-wrap: break-word;
 }
 
+/* DONE inherits the yellow struck edge from .btn--big, which is
+   invisible against the alert's own yellow. It gets a dark edge instead,
+   so the most urgent button in the app still reads as something you
+   press rather than a flat dark rectangle. */
 .alert .btn--big {
   background: var(--green-deepest);
   color: var(--yellow);
+  box-shadow: 0 4px 0 #000;
+}
+
+.alert .btn--big:active {
+  background: #000;
+  box-shadow: 0 1px 0 #000;
 }
 
 /* A slow pulse catches the eye from the other side of the room. */
@@ -1010,4 +1357,35 @@ body {
 @media (prefers-reduced-motion: reduce) {
   .alert { animation: none; }
   .bd-progress__fill { transition: none; }
+}
+
+/* ==========================================================================
+   A FEW LAST PIECES OF THE RESTYLE
+   ========================================================================== */
+
+/* The batch size on a recipe card: a number, so the plate face. */
+.card__gal {
+  font-family: var(--face-plate);
+  font-variant-numeric: tabular-nums;
+}
+
+/* The recipe count beside the search box. */
+.count {
+  font-family: var(--face-plate);
+  font-variant-numeric: tabular-nums;
+}
+
+/* The brew-day footer carries two levers rather than a toolbar, so it
+   needs room under them for the struck edge to sit in. */
+.screen__foot--brewday {
+  padding-bottom: calc(var(--gap-big) + 4px);
+}
+
+@media (max-width: 40rem) {
+  /* At the Extra large text size on a phone-width screen the countdown
+     would run off the edge, so it steps down a size. It is still by far
+     the biggest thing on the screen. */
+  :root { --size-timer: 4rem; --size-step: 2.5rem; }
+  .mark { width: 2.1rem; height: 2.4rem; }
+  .screen__foot--brewday { padding-bottom: calc(var(--gap) + 4px); }
 }

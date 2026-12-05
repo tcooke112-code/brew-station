@@ -1,6 +1,6 @@
 <!doctype html>
 <!-- ==========================================================================
-     Joel's Brew Barn
+     Working Dog Brewery
      --------------------------------------------------------------------------
      All seven screens live in this one file, stacked on top of each other.
      Only one is visible at a time: the one carrying the class "is-active".
@@ -24,9 +24,9 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
 
   <!-- Colours the browser's own bars to match the app. -->
-  <meta name="theme-color" content="#0b2410">
+  <meta name="theme-color" content="#0a1f0e">
 
-  <title>Joel's Brew Barn</title>
+  <title>Working Dog Brewery</title>
 
   <!-- The manifest is what lets this be added to a home screen as an app:
        it supplies the name shown under the icon, the icon itself, and the
@@ -41,7 +41,7 @@
   <!-- And Safari's own way of saying "open full screen, no address bar". -->
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
-  <meta name="apple-mobile-web-app-title" content="Brew Barn">
+  <meta name="apple-mobile-web-app-title" content="Working Dog">
 
   <link rel="stylesheet" href="styles.css">
 </head>
@@ -54,7 +54,51 @@
 <section class="screen is-active" id="screen-box">
 
   <header class="topbar">
-    <h1 class="topbar__title">Joel's Brew Barn</h1>
+    <svg class="mark" viewBox="0 0 100 114" aria-hidden="true" focusable="false">
+      <!-- The maker's mark: a Saint Bernard, drawn as a feed-sack stamp in
+           the app's own colours. Yellow is the coat, cream the blaze and
+           muzzle, and those are the dog's real markings, so the mark needs
+           no colour that is not already in the theme. The collar is the
+           brass the brief asks for, and it is why the neck is here at all:
+           a head on its own has nowhere for a collar to sit, so it floats
+           under the chin and reads as a bow tie.
+
+           Drawn in the page rather than loaded as a file, so there is
+           nothing extra to cache and nothing to go missing offline. This
+           block is the single source for the four app icons too. -->
+
+      <!-- Neck first, so the jowls and ears hang over it. -->
+      <path fill="var(--yellow-dim)" d="M34 66h32c0 14 4 22 10 28v20H24V94c6-6 10-14 10-28Z"/>
+
+      <!-- Ears, set high and hanging straight. -->
+      <path fill="var(--yellow-dim)" d="M26 21C10 20 1 34 2 53c1 18 10 30 23 29 10-1 13-12 11-25L33 27Z"/>
+      <path fill="var(--yellow-dim)" d="M74 21c16-1 25 13 24 32-1 18-10 30-23 29-10-1-13-12-11-25L67 27Z"/>
+
+      <!-- Skull: narrow across the top so the muzzle below carries the mass. -->
+      <path fill="var(--yellow)" d="M50 5c18 0 29 9 31 23 2 12 1 22-2 31-4 12-15 20-29 20S25 71 21 59c-3-9-4-19-2-31C21 14 32 5 50 5Z"/>
+
+      <!-- Brow, overhanging the eyes. -->
+      <path fill="var(--yellow-dim)" d="M20 33c6-6 16-7 23-3v8c-7-3-17-2-23 2Z"/>
+      <path fill="var(--yellow-dim)" d="M80 33c-6-6-16-7-23-3v8c7-3 17-2 23 2Z"/>
+
+      <!-- Blaze, pinched hard where the stop is. -->
+      <path fill="var(--cream)" d="M41 7c3-2 15-2 18 0-1 14-3 25-4 34-1 4-1 6 0 8H45c1-2 1-4 0-8-1-9-3-20-4-34Z"/>
+
+      <!-- Muzzle: wide, square across the bottom, flews past the jaw line. -->
+      <path fill="var(--cream)" d="M22 60c0-9 11-14 28-14s28 5 28 14c0 7-1 13-3 17-2 5-7 8-13 9-4 1-20 1-24 0-6-1-11-4-13-9-2-4-3-10-3-17Z"/>
+
+      <ellipse cx="30" cy="39" rx="4.6" ry="5.2" fill="var(--green-deepest)"/>
+      <ellipse cx="70" cy="39" rx="4.6" ry="5.2" fill="var(--green-deepest)"/>
+      <path fill="var(--green-deepest)" d="M36 59c0-6 6-10 14-10s14 4 14 10c0 9-6 14-14 14s-14-5-14-14Z"/>
+      <path d="M50 73v6m0 0c-5 5-10 4-12 1m12-1c5 5 10 4 12 1" stroke="var(--brass)"
+            stroke-width="2.6" stroke-linecap="round" fill="none"/>
+
+      <!-- Collar and ring. -->
+      <path fill="var(--brass)" d="M25 84c8 7 42 7 50 0l4 12c-10 8-48 8-58 0Z"/>
+      <circle cx="50" cy="104" r="6.5" fill="var(--brass)"/>
+      <circle cx="50" cy="104" r="2.8" fill="var(--green-deepest)"/>
+    </svg>
+    <h1 class="topbar__title">Working Dog Brewery</h1>
     <button class="btn btn--quiet" data-go="settings">Settings</button>
   </header>
 
@@ -143,7 +187,10 @@
 
   <header class="topbar">
     <button class="btn btn--quiet" id="bd-exit" type="button">Exit</button>
-    <span class="topbar__counter" id="bd-counter"></span>
+    <span class="bd-where">
+      <span class="bd-where__step" id="bd-counter"></span>
+      <span class="bd-where__recipe" id="bd-recipe"></span>
+    </span>
     <span class="topbar__spacer"></span>
   </header>
 
@@ -167,7 +214,7 @@
 
     <!-- Only on steps that have a target temperature. -->
     <div class="bd-temp" id="bd-temp" hidden>
-      <span class="bd-temp__label">TARGET</span>
+      <span class="bd-temp__label">Target</span>
       <span class="bd-temp__value" id="bd-temp-value"></span>
     </div>
 

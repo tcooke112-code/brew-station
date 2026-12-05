@@ -1,5 +1,5 @@
 /* ==========================================================================
-   Joel's Brew Barn — library.js
+   Working Dog Brewery — library.js
    --------------------------------------------------------------------------
    The starter library: 1,200 ready-made recipes to browse, search and copy
    from. Shipped as data/recipe-library.json; see data/README.md for where

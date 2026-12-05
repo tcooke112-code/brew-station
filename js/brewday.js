@@ -1,5 +1,5 @@
 /* ==========================================================================
-   Joel's Brew Barn — brewday.js
+   Working Dog Brewery — brewday.js
    --------------------------------------------------------------------------
    The screen Joel actually uses, with wet hands, one step at a time.
 
@@ -351,8 +351,11 @@ export function render() {
   const step  = steps[index];
   const total = steps.length;
 
-  document.getElementById('bd-counter').textContent =
-    `${recipe.name} · step ${index + 1} of ${total}`;
+  // Two elements, not one dotted string: mid-brew the step number is
+  // what he is looking for and the recipe name is reassurance, so they
+  // are sized and coloured apart rather than run together.
+  document.getElementById('bd-counter').textContent = `Step ${index + 1} of ${total}`;
+  document.getElementById('bd-recipe').textContent  = recipe.name;
 
   document.getElementById('bd-progress').style.width =
     `${((index + 1) / total) * 100}%`;
