@@ -113,6 +113,15 @@ for f in js/*.js; do node --check "$f"; done
 
 Catches syntax errors without opening a browser.
 
+```bash
+node --test tests/
+```
+
+Runs the brew-day regression tests — the TIME IS UP alarm, the addition
+acknowledgments, and saved-timer restore. Node runs them itself; no
+packages needed. Run them after any change to `js/timer.js` or
+`js/brewday.js`.
+
 ## Joel's recipes are not in here
 
 Recipes live in the browser's own storage on the device, never in this
