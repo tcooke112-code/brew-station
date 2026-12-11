@@ -453,7 +453,7 @@ function renderAdditions(step) {
     const item = document.createElement('li');
     item.className = 'bd-additions__item';
 
-    if (timerState?.acknowledged?.includes(addition.atMinute)) {
+    if (timerState?.acknowledged?.includes(timer.additionKey(addition))) {
       item.classList.add('is-done');
     }
 

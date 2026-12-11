@@ -178,7 +178,8 @@ export function stopAlarm() {
  * @property {?number} endsAt      - when it finishes, as a timestamp. Running.
  * @property {?number} remainingMs - time left while PAUSED.
  * @property {number}  totalMs     - the full length, for the progress bar.
- * @property {number[]} acknowledged - which additions he has dealt with.
+ * @property {string[]} acknowledged - additionKey()s of the additions he
+ *   has dealt with.
  * @property {boolean} finishedFired - the TIME IS UP alarm has played for
  *   this overrun, so the tick loop leaves it alone.
  * @property {boolean} finishedAcknowledged - he has tapped OK on the
@@ -267,6 +268,21 @@ export function formatClock(ms) {
 
 
 /**
+ * A stable identity for one addition: when it goes in, and what.
+ *
+ * The minute alone is not enough. A recipe can add hops AND Irish moss
+ * at minute 15, and acknowledging the hops must not mark the moss as
+ * dealt with. Two identical lines at the same minute share a key, which
+ * is right — they are the same instruction.
+ *
+ * @param {object} addition - an entry from a step's additions list
+ * @returns {string}
+ */
+export function additionKey(addition) {
+  return `${addition.atMinute}|${addition.name}|${addition.amount}${addition.unit}`;
+}
+
+/**
  * Which additions are due and not yet dealt with.
  *
  * An addition at minute 15 is due once 15 minutes or less remain. If the
@@ -284,7 +300,7 @@ export function dueAdditions(state, additions, now = Date.now()) {
   const left = remainingMs(state, now);
 
   return additions.filter((a) =>
-    left <= a.atMinute * 60_000 && !state.acknowledged.includes(a.atMinute)
+    left <= a.atMinute * 60_000 && !state.acknowledged.includes(additionKey(a))
   );
 }
 
@@ -298,9 +314,9 @@ export function upcomingAdditions(state, additions, now = Date.now()) {
 
 /** Mark these additions as dealt with. */
 export function acknowledge(state, additions) {
-  const minutes = additions.map((a) => a.atMinute);
+  const keys = additions.map(additionKey);
   return {
     ...state,
-    acknowledged: [...new Set([...state.acknowledged, ...minutes])],
+    acknowledged: [...new Set([...state.acknowledged, ...keys])],
   };
 }
