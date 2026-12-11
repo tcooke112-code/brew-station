@@ -25,7 +25,7 @@ explaining why.
 
 | File | What it does |
 | --- | --- |
-| `index.html` | All five screens, stacked; one is visible at a time |
+| `index.html` | All seven screens, stacked; one is visible at a time |
 | `styles.css` | The theme. Every colour, size and typeface is a named token at the top |
 | `js/storage.js` | **The data layer.** The only file that touches browser storage |
 | `js/model.js` | What a recipe is: the shape, the rules, the sample recipes |
@@ -112,6 +112,15 @@ for f in js/*.js; do node --check "$f"; done
 ```
 
 Catches syntax errors without opening a browser.
+
+```bash
+node --test tests/
+```
+
+Runs the brew-day regression tests — the TIME IS UP alarm, the addition
+acknowledgments, and saved-timer restore. Node runs them itself; no
+packages needed. Run them after any change to `js/timer.js` or
+`js/brewday.js`.
 
 ## Joel's recipes are not in here
 

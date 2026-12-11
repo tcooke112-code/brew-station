@@ -38,11 +38,10 @@
    nothing on screen explaining why.
    ========================================================================== */
 
-/* v7: the starter recipe library, with its browse and search screens,
-   meeting the refined mark from v6. The library JSON is listed below like
-   any other file, so the whole 1,200 recipes are searchable in the barn
-   with the Wi-Fi off. */
-const CACHE_NAME = 'brew-barn-v7';
+/* v8: the brew-day fixes. The TIME IS UP alarm fires once per overrun
+   instead of on every tick, additions are acknowledged one at a time,
+   and a saved timer only returns to the step it was made for. */
+const CACHE_NAME = 'brew-barn-v8';
 
 /* Everything the app needs to start. If a file is missing from this list,
    the app will work online and break offline, which is the worst way for

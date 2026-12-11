@@ -169,6 +169,14 @@ function save(startedAt = null) {
     // does not need writing every second — only when one is started,
     // paused, reset, or an addition is acknowledged.
     timers: { ...(existing?.timers ?? {}), [index]: timerState },
+
+    // ...and each timer records WHICH step it belongs to, by the step's
+    // stable key, not just its position. If the recipe is edited between
+    // sessions, the steps regenerate and positions shift — the boil timer
+    // must not land on the sparge step just because both used to sit at
+    // index 3. A timer is only picked back up when the step at that
+    // position still carries the same key (see loadTimerForStep).
+    timerKeys: { ...(existing?.timerKeys ?? {}), [index]: steps[index]?.key ?? null },
   });
 }
 
@@ -220,7 +228,16 @@ function loadTimerForStep(restoreFrom = null) {
   // A timer saved against THIS step of THIS recipe is picked back up —
   // still running, with the right time left, because it knows when it
   // ends rather than how much is left.
+  //
+  // The step's recorded key must still match, though. Positions are not
+  // identities: edit the recipe between sessions and the steps can shift
+  // under a saved timer. Keyed by position alone, last week's boil timer
+  // could wake up on the sparge step. A mismatch means a fresh timer,
+  // which is the safe answer — a new timer costs a tap, a wrong one
+  // costs a batch. Saves from before this change carry no keys at all,
+  // and likewise start fresh.
   const kept = saved && saved.recipeId === recipe.id
+    && saved.timerKeys?.[index] === step.key
     ? saved.timers?.[index]
     : null;
 
@@ -323,11 +340,21 @@ function tick() {
   }
 
   // The timer has run out.
+  //
+  // finishedFired is what stops this re-firing on every tick: the alarm
+  // plays once per overrun, then the repeating pattern inside playAlarm
+  // takes over until it is acknowledged. Without the flag the guard below
+  // stayed true, and playAlarm restarted four times a second — the
+  // two-note pattern blurred into a continuous drone. start() and reset()
+  // clear it, so a timer run again can still announce itself.
   const left = timer.remainingMs(timerState);
-  if (left <= 0 && !timerState.finishedAcknowledged && alerting.length === 0) {
+  if (left <= 0 && !timerState.finishedFired && alerting.length === 0) {
+    timerState = {
+      ...timerState,
+      finishedFired: true,
+      finishedAcknowledged: false,
+    };
     timer.playAlarm('finished', true);
-    timerState = { ...timerState, finishedAcknowledged: false };
-    alerting = [];
     renderAlert(true);
   }
 
@@ -443,7 +470,7 @@ function renderAdditions(step) {
     const item = document.createElement('li');
     item.className = 'bd-additions__item';
 
-    if (timerState?.acknowledged?.includes(addition.atMinute)) {
+    if (timerState?.acknowledged?.includes(timer.additionKey(addition))) {
       item.classList.add('is-done');
     }
 
