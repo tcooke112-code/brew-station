@@ -179,6 +179,10 @@ export function stopAlarm() {
  * @property {?number} remainingMs - time left while PAUSED.
  * @property {number}  totalMs     - the full length, for the progress bar.
  * @property {number[]} acknowledged - which additions he has dealt with.
+ * @property {boolean} finishedFired - the TIME IS UP alarm has played for
+ *   this overrun, so the tick loop leaves it alone.
+ * @property {boolean} finishedAcknowledged - he has tapped OK on the
+ *   TIME IS UP banner.
  */
 
 /** A timer that has not been started. */
@@ -188,6 +192,8 @@ export function newTimer(minutes) {
     remainingMs: minutes * 60_000,
     totalMs: minutes * 60_000,
     acknowledged: [],
+    finishedFired: false,
+    finishedAcknowledged: false,
   };
 }
 
@@ -214,7 +220,14 @@ export function remainingMs(state, now = Date.now()) {
 
 /** Start, or pick up again after a pause. */
 export function start(state, now = Date.now()) {
-  return { ...state, endsAt: now + (state.remainingMs ?? state.totalMs), remainingMs: null };
+  return {
+    ...state,
+    endsAt: now + (state.remainingMs ?? state.totalMs),
+    remainingMs: null,
+    // A fresh run: the end-of-timer alarm is allowed to fire again.
+    finishedFired: false,
+    finishedAcknowledged: false,
+  };
 }
 
 
@@ -226,7 +239,14 @@ export function pause(state, now = Date.now()) {
 
 /** Back to the beginning, not running, and ready to alert again. */
 export function reset(state) {
-  return { ...state, endsAt: null, remainingMs: state.totalMs, acknowledged: [] };
+  return {
+    ...state,
+    endsAt: null,
+    remainingMs: state.totalMs,
+    acknowledged: [],
+    finishedFired: false,
+    finishedAcknowledged: false,
+  };
 }
 
 

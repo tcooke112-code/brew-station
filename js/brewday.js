@@ -323,11 +323,21 @@ function tick() {
   }
 
   // The timer has run out.
+  //
+  // finishedFired is what stops this re-firing on every tick: the alarm
+  // plays once per overrun, then the repeating pattern inside playAlarm
+  // takes over until it is acknowledged. Without the flag the guard below
+  // stayed true, and playAlarm restarted four times a second — the
+  // two-note pattern blurred into a continuous drone. start() and reset()
+  // clear it, so a timer run again can still announce itself.
   const left = timer.remainingMs(timerState);
-  if (left <= 0 && !timerState.finishedAcknowledged && alerting.length === 0) {
+  if (left <= 0 && !timerState.finishedFired && alerting.length === 0) {
+    timerState = {
+      ...timerState,
+      finishedFired: true,
+      finishedAcknowledged: false,
+    };
     timer.playAlarm('finished', true);
-    timerState = { ...timerState, finishedAcknowledged: false };
-    alerting = [];
     renderAlert(true);
   }
 
