@@ -25,7 +25,7 @@ explaining why.
 
 | File | What it does |
 | --- | --- |
-| `index.html` | All five screens, stacked; one is visible at a time |
+| `index.html` | All seven screens, stacked; one is visible at a time |
 | `styles.css` | The theme. Every colour, size and typeface is a named token at the top |
 | `js/storage.js` | **The data layer.** The only file that touches browser storage |
 | `js/model.js` | What a recipe is: the shape, the rules, the sample recipes |

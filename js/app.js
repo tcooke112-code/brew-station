@@ -39,7 +39,7 @@ let currentScreen  = 'box';
 
 
 /**
- * Show one screen and hide the other four.
+ * Show one screen and hide the other six.
  * @param {string} name - one of the keys of SCREENS
  */
 function showScreen(name) {
