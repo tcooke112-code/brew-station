@@ -348,3 +348,114 @@ export const SAMPLE_RECIPES = [
   },
 
 ];
+
+
+/* ==========================================================================
+   FUZZY SEARCH AND SHARE LINKS
+   --------------------------------------------------------------------------
+   Pure helpers with no DOM and no storage, so the tests can call them
+   directly. Two jobs live here: rescuing a near-miss search with a
+   "did you mean", and carrying one recipe between boxes as a link.
+   ========================================================================== */
+
+/**
+ * Levenshtein distance between two short words, with an early exit: once a
+ * row's minimum can no longer come back under `cap`, stop counting.
+ *
+ * @param {string} a
+ * @param {string} b
+ * @param {number} cap distances above this are reported as cap + 1
+ * @returns {number}
+ */
+export function editDistance(a, b, cap = Infinity) {
+  if (a === b) return 0;
+  if (Math.abs(a.length - b.length) > cap) return cap + 1;
+  let prev = Array.from({ length: b.length + 1 }, (_, i) => i);
+  for (let i = 1; i <= a.length; i++) {
+    const cur = [i];
+    let rowMin = i;
+    for (let j = 1; j <= b.length; j++) {
+      const cost = a[i - 1] === b[j - 1] ? 0 : 1;
+      cur[j] = Math.min(prev[j] + 1, cur[j - 1] + 1, prev[j - 1] + cost);
+      rowMin = Math.min(rowMin, cur[j]);
+    }
+    if (rowMin > cap) return cap + 1;
+    prev = cur;
+  }
+  return prev[b.length];
+}
+
+
+/**
+ * Recipes worth suggesting when a search matched nothing: their name, style
+ * or ingredient names sit within typo range of what was typed.
+ *
+ * Suggestions are proposals, not matches, so the bar is deliberately loose —
+ * "burr" should still offer "Barn Burner IPA". The caller shows at most two,
+ * so a generous tolerance costs a glance, not a wrong answer.
+ *
+ * @param {string} typed what was typed
+ * @param {object[]} recipes recipe-shaped objects (name, style, ingredients)
+ * @param {number} max how many to hand back, closest first (default 2)
+ * @returns {object[]}
+ */
+export function fuzzySuggestions(typed, recipes, max = 2) {
+  const words = typed.toLowerCase().split(/[^a-z0-9]+/).filter(Boolean);
+  if (!words.length || !Array.isArray(recipes)) return [];
+
+  const scored = [];
+  for (const recipe of recipes) {
+    if (!recipe || typeof recipe.name !== 'string') continue;
+    const pool = [
+      ...recipe.name.toLowerCase().split(/[^a-z0-9]+/),
+      ...String(recipe.style || '').toLowerCase().split(/[^a-z0-9]+/),
+      ...(Array.isArray(recipe.ingredients) ? recipe.ingredients : [])
+        .map((i) => String((i && i.name) || '').toLowerCase().split(/[^a-z0-9]+/))
+        .flat(),
+    ].filter(Boolean);
+
+    let best = Infinity;
+    for (const word of words) {
+      const cap = Math.max(2, Math.floor(word.length / 4));
+      for (const target of pool) {
+        const d = editDistance(word, target, cap);
+        if (d <= cap) best = Math.min(best, d);
+      }
+    }
+    if (best < Infinity) scored.push({ recipe, best });
+  }
+  scored.sort((a, b) => a.best - b.best
+    || a.recipe.name.localeCompare(b.recipe.name));
+  return scored.slice(0, max).map((s) => s.recipe);
+}
+
+
+/* -- Per-recipe share links ---------------------------------------------------
+   A recipe travels as URL-safe base64 of its JSON. Unicode goes through the
+   TextEncoder/TextDecoder pair; the + and / of standard base64 become - and _
+   so the payload survives a URL fragment untouched. */
+
+/**
+ * @param {object} recipe the recipe definition (id and timestamps optional)
+ * @returns {string} URL-safe base64 of the recipe's JSON
+ */
+export function encodeShare(recipe) {
+  const bytes = new TextEncoder().encode(JSON.stringify(recipe));
+  let binary = '';
+  for (const byte of bytes) binary += String.fromCharCode(byte);
+  return btoa(binary).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
+}
+
+/**
+ * The inverse of encodeShare. Throws on anything that is not a share payload
+ * of this app's own making — callers treat that as "broken link", not a crash.
+ *
+ * @param {string} text
+ * @returns {object}
+ */
+export function decodeShare(text) {
+  const padded = text.replace(/-/g, '+').replace(/_/g, '/');
+  const binary = atob(padded);
+  const bytes = Uint8Array.from(binary, (c) => c.charCodeAt(0));
+  return JSON.parse(new TextDecoder().decode(bytes));
+}

@@ -1109,6 +1109,20 @@ body {
   font-size: var(--size-body);
 }
 
+/* The "did you mean" rescue row: a few suggestions stacked under an empty
+   search result, each one tap away. */
+.empty__suggest {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+  margin-top: 4px;
+}
+
+.empty__suggest .btn {
+  max-width: 100%;
+}
+
 /* Scaffolding notes. Every one of these disappears as its step is built —
    when none are left, the shell is fully filled in. */
 .placeholder-note {

@@ -371,6 +371,80 @@ document.getElementById('lib-add').addEventListener('click', async () => {
 });
 
 
+/* --- Share a recipe as a link ----------------------------------------------
+   The payload is the recipe definition only: brew-day steps are generated
+   when a brew day starts, so there is nothing stale to carry, and the
+   recipient's copy gets its own id. Nothing about the sender's box is
+   touched — the link carries the recipe, not the box. */
+document.getElementById('share-recipe').addEventListener('click', async () => {
+  const recipe = ui.getSelectedRecipe();
+  if (!recipe) return;
+  const { id, createdAt, updatedAt, ...definition } = recipe;
+  const payload = model.encodeShare(definition);
+  const url = location.origin + location.pathname + '#share=' + payload;
+  if (url.length > 6000) {
+    ui.showToast('This recipe is too big to share as a link — use Export/Import instead.');
+    return;
+  }
+  try {
+    await navigator.clipboard.writeText(url);
+    ui.showToast('Link copied — send it to anyone.');
+  } catch {
+    // Clipboard blocked (permission, old browser): hand over the link to
+    // copy by hand rather than failing silently.
+    window.prompt('Copy this link:', url);
+  }
+});
+
+
+/* --- Receiving a shared recipe ---------------------------------------------
+   A link lands as #share=<payload>: validate it, ask before touching the
+   box, and never leave the hash in the URL afterwards. Garbage gets one
+   honest toast and a cleaned URL — never a crash. */
+async function handleShareHash() {
+  const match = location.hash.match(/^#share=(.+)$/);
+  if (!match) return;
+  const cleanHash = () => history.replaceState(null, '', location.pathname + location.search);
+
+  let definition;
+  try {
+    definition = model.decodeShare(match[1]);
+  } catch {
+    cleanHash();
+    ui.showToast('That share link looks broken.');
+    return;
+  }
+  const sane = definition
+    && typeof definition.name === 'string' && definition.name.trim()
+    && Array.isArray(definition.ingredients) && definition.ingredients.length > 0;
+  if (!sane) {
+    cleanHash();
+    ui.showToast('That share link looks broken.');
+    return;
+  }
+  cleanHash();
+
+  const answer = await ui.askChoice({
+    title: `"${definition.name}" was shared with you`,
+    body: 'Add it to your recipe box? It becomes your own copy — the '
+        + 'sender\u2019s recipes are not touched.',
+    choices: [
+      { id: 'add', label: 'Add it', kind: 'big' },
+      { id: 'no', label: 'Leave it', kind: 'quiet' },
+    ],
+  });
+  if (answer !== 'add') return;
+
+  const added = storage.addRecipe({ ...definition, id: model.makeId() });
+  ui.renderRecipeBox();
+  ui.setSelectedRecipe(added.id);
+  showScreen('detail');
+  ui.showToast('Added to my recipes.');
+}
+window.addEventListener('hashchange', handleShareHash);
+handleShareHash();
+
+
 /* --------------------------------------------------------------------------
    Search
    --------------------------------------------------------------------------

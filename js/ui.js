@@ -9,7 +9,7 @@
 
 import * as storage from './storage.js';
 import {
-  STYLES, METHODS, UNITS, INGREDIENT_KINDS, blankRecipe,
+  STYLES, METHODS, UNITS, INGREDIENT_KINDS, blankRecipe, fuzzySuggestions,
 } from './model.js';
 import { buildSteps } from './steps.js';
 
@@ -137,6 +137,29 @@ function recipeCard(recipe) {
 
 
 /**
+ * The rescue row for a search that matched nothing: up to a couple of
+ * recipes within typo range, one tap away. Suggestions are proposals, not
+ * matches — tapping one replaces the search, it adds nothing and changes
+ * nothing stored.
+ *
+ * @param {object[]} recipes up to a couple of recipe-shaped objects
+ * @param {(recipe: object) => void} onPick what a tap should do with one
+ * @returns {HTMLElement}
+ */
+export function didYouMeanRow(recipes, onPick) {
+  const holder = el('div', 'empty__suggest');
+  if (!recipes.length) return holder;
+  holder.append(el('p', 'empty__note', 'Did you mean:'));
+  for (const recipe of recipes) {
+    const button = el('button', 'btn btn--quiet', recipe.name);
+    button.type = 'button';
+    button.addEventListener('click', () => onPick(recipe));
+    holder.append(button);
+  }
+  return holder;
+}
+
+/**
  * Something helpful when there are no cards to show.
  * The two reasons are different problems and deserve different answers:
  * an empty recipe box needs a nudge to add one, while a filter that matches
@@ -159,6 +182,20 @@ function emptyMessage() {
     : `No ${styleLabel(activeStyle)} recipes yet.`;
 
   holder.append(el('p', 'empty__head', what));
+
+  // A near miss is still a miss worth rescuing: names and ingredient words
+  // within typo range get offered, one tap away. Tapping one replaces the
+  // search — it adds nothing and changes nothing stored.
+  if (searchText.trim()) {
+    const suggestions = fuzzySuggestions(searchText, storage.listRecipes(), 2);
+    if (suggestions.length) {
+      holder.append(didYouMeanRow(suggestions, (recipe) => {
+        const box = document.getElementById('search');
+        if (box) box.value = recipe.name;
+        setSearch(recipe.name);
+      }));
+    }
+  }
 
   const clear = el('button', 'btn btn--quiet', 'Show all recipes');
   clear.type = 'button';

@@ -22,8 +22,8 @@
    ========================================================================== */
 
 import * as storage from './storage.js';
-import { STYLES } from './model.js';
-import { el, styleLabel, methodLabel, panel, recipeDetailParts } from './ui.js';
+import { STYLES, fuzzySuggestions } from './model.js';
+import { el, styleLabel, methodLabel, panel, recipeDetailParts, didYouMeanRow } from './ui.js';
 
 
 /* --------------------------------------------------------------------------
@@ -306,6 +306,17 @@ function nothingFound() {
     holder.append(el('p', 'empty__note',
       'Try a flavour — peachy, coffee, smoky, banana — or a hop or malt '
       + 'by name.'));
+
+    // A near miss is still a miss worth rescuing: a name, style or
+    // ingredient word within typo range gets offered, one tap away.
+    const suggestions = fuzzySuggestions(typed, storage.listLibrary(), 2);
+    if (suggestions.length) {
+      holder.append(didYouMeanRow(suggestions, (recipe) => {
+        const box = document.getElementById('lib-search');
+        if (box) box.value = recipe.name;
+        setLibrarySearch(recipe.name);
+      }));
+    }
   }
 
   const clear = el('button', 'btn btn--quiet', 'Show the whole library');
