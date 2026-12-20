@@ -5,8 +5,11 @@
 // These are regression tests for the fixes of 2026-12-11: the TIME IS
 // UP alarm firing once per overrun instead of on every tick, additions
 // at the same minute being acknowledged one at a time, and saved timers
-// only returning to the step they were made for. Run them after any
-// change to js/timer.js or js/brewday.js.
+// only returning to the step they were made for. The last two test the
+// resume rules of 2026-12-19: a running timer is picked back up by its
+// end time after a reload, and a timer that cannot be picked back up
+// says so instead of resetting silently. Run them after any change to
+// js/timer.js or js/brewday.js.
 //
 // The app's files know nothing about Node, so the tests stub the three
 // things they touch — localStorage, the DOM and the AudioContext — and
@@ -57,7 +60,11 @@ globalThis.window = globalThis;
 globalThis.AudioContext = FakeAudioContext;
 globalThis.webkitAudioContext = FakeAudioContext;
 
-/* ---- the DOM: nothing is drawn anywhere, it only must not throw ------- */
+/* ---- the DOM: nothing is drawn anywhere, it only must not throw -------
+   Elements are cached by id, because the real document hands the same
+   element back every time, and the brew-day "timer was reset" notice is
+   checked by reading one back after a render. ---- */
+const els = new Map();
 function makeEl() {
   return {
     textContent: '', hidden: true, disabled: false, value: '',
@@ -68,7 +75,10 @@ function makeEl() {
   };
 }
 globalThis.document = {
-  getElementById: () => makeEl(),
+  getElementById: (id) => {
+    if (!els.has(id)) els.set(id, makeEl());
+    return els.get(id);
+  },
   querySelector: () => makeEl(),
   createElement: () => makeEl(),
   addEventListener() {},
@@ -163,4 +173,64 @@ test('a saved timer only returns to the step it was made for', () => {
   savedWith({ 0: 'a-step-that-moved' });
   brewday.startBrewDay(testRecipe());
   assert.equal(brewday.currentTimer().remainingMs, 60_000);
+});
+
+test('resuming picks a running timer back up by its end time', () => {
+  brewday.startBrewDay(testRecipe());
+  brewday.startTimer();
+  const endsAt = brewday.currentTimer().endsAt;
+  assert.notEqual(endsAt, null, 'the timer is running');
+
+  fakeNow += 25_000;                 // a quarter of the minute goes by
+
+  // "Reload": leave the way Exit does — the saved place and timer stay
+  // in storage — and pick the brew day up again the way the Resume
+  // button does, at the step it was left on.
+  brewday.exitBrewDay();
+  const saved = storage.getBrewDay();
+  brewday.startBrewDay(testRecipe(), saved.stepIndex, saved.startedAt);
+
+  const state = brewday.currentTimer();
+  assert.equal(state.endsAt, endsAt,
+    'the recorded end time survives the reload');
+  assert.ok(timerMod.isRunning(state), 'and it is still running');
+
+  // 60 seconds started, 25 gone: about 35 left, worked out from the
+  // clock. A countdown would have been reading 60:00 again.
+  const left = timerMod.remainingMs(state, fakeNow);
+  assert.ok(left > 34_000 && left <= 35_000,
+    `about 35s left, got ${left}`);
+
+  brewday.exitBrewDay();
+});
+
+test('a timer that cannot be picked back up says so', () => {
+  const savedBrewDayWith = (timerKeys) => storage.setBrewDay({
+    recipeId: 'test_recipe',
+    stepIndex: 0,
+    startedAt: '2026-12-19T00:00:00.000Z',
+    timers: { 0: { endsAt: null, remainingMs: 30_000, totalMs: 60_000,
+                   acknowledged: [], finishedFired: false,
+                   finishedAcknowledged: false } },
+    timerKeys,
+  });
+
+  // The recipe was edited between sessions and the step's key moved:
+  // a fresh timer — and the screen says why, instead of resetting
+  // silently.
+  savedBrewDayWith({ 0: 'a-step-that-moved' });
+  brewday.startBrewDay(testRecipe());
+  assert.equal(brewday.currentTimer().remainingMs, 60_000,
+    "a fresh timer, not last session's 30 seconds");
+  assert.equal(document.getElementById('bd-timer-note').hidden, false,
+    'and it says the saved one was reset');
+
+  // With the key intact the timer comes back quietly — nothing to say.
+  savedBrewDayWith({ 0: 'timed' });
+  brewday.startBrewDay(testRecipe());
+  assert.equal(brewday.currentTimer().remainingMs, 30_000);
+  assert.equal(document.getElementById('bd-timer-note').hidden, true,
+    'a timer that comes back needs no explanation');
+
+  brewday.exitBrewDay();
 });

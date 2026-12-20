@@ -40,8 +40,15 @@
 
 /* v8: the brew-day fixes. The TIME IS UP alarm fires once per overrun
    instead of on every tick, additions are acknowledged one at a time,
-   and a saved timer only returns to the step it was made for. */
-const CACHE_NAME = 'brew-barn-v8';
+   and a saved timer only returns to the step it was made for.
+
+   v9: the brew-day fixes for wet hands. The clock and its controls are
+   pinned above the BACK/NEXT bar so they are always on screen together;
+   a brew day already in progress is resumed instead of silently
+   restarted; a timer that cannot be picked back up says so; Exit and
+   "Add to my recipes" confirm with a toast; Reset asks before wiping a
+   clock that has time in it; and short screens get their chrome back. */
+const CACHE_NAME = 'brew-barn-v9';
 
 /* Everything the app needs to start. If a file is missing from this list,
    the app will work online and break offline, which is the worst way for

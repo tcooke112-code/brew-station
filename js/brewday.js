@@ -33,6 +33,12 @@ let index  = 0;
 /* The timer on the step currently showing, or null when it has none. */
 let timerState = null;
 
+/* True when a timer saved against this step could not be picked back up
+   and a fresh one was made in its place. Said out loud on the screen —
+   a silent reset costs him the time already counted. Set in
+   loadTimerForStep, drawn in render(). */
+let timerResetNotice = false;
+
 /* The handle for the repeating redraw, so it can be stopped. */
 let ticking = null;
 
@@ -93,6 +99,7 @@ export function exitBrewDay() {
   steps  = [];
   index  = 0;
   timerState = null;
+  timerResetNotice = false;
   alerting = [];
 }
 
@@ -219,6 +226,7 @@ function loadTimerForStep(restoreFrom = null) {
 
   if (!step || !step.timerMinutes) {
     timerState = null;
+    timerResetNotice = false;
     stopTicking();
     return;
   }
@@ -242,6 +250,19 @@ function loadTimerForStep(restoreFrom = null) {
     : null;
 
   timerState = kept ?? timer.newTimer(step.timerMinutes);
+
+  // A timer WAS saved against this step of this recipe, but it could not
+  // be trusted — the recipe changed between sessions and the step's key
+  // moved under it. A fresh timer is the safe answer (a new timer costs
+  // a tap, a wrong one costs a batch), but the reset is said out loud
+  // rather than swallowed: the time already counted is gone, and he
+  // deserves to know why the clock is full. The save that follows
+  // rewrites the key, so this fires once per mismatch, not on every
+  // visit back to the step.
+  const hadSavedTimer = Boolean(
+    saved && saved.recipeId === recipe.id && saved.timers?.[index]
+  );
+  timerResetNotice = hadSavedTimer && kept === null;
 
   if (timer.isRunning(timerState)) startTicking();
 }
@@ -407,6 +428,19 @@ export function render() {
     renderAdditions(step);
   } else {
     panel.hidden = true;
+  }
+
+  // The "timer was reset" notice, when there is one to give (see
+  // loadTimerForStep). It lives inside the pinned strip, so it is on
+  // screen at the exact moment he is wondering why the clock is full.
+  const note = document.getElementById('bd-timer-note');
+  if (note) {
+    note.hidden = !timerResetNotice;
+    if (timerResetNotice) {
+      note.textContent = 'The timer from your last brew day could not be '
+        + 'picked up — the recipe has changed since — so this one starts '
+        + 'fresh.';
+    }
   }
 
   renderAlert();

@@ -146,6 +146,17 @@ document.addEventListener('click', (event) => {
   const methodOption = event.target.closest('#method-toggle [data-method]');
   if (methodOption) {
     ui.setEditorMethod(methodOption.dataset.method);
+
+    // Keep the problem list honest. Switching Type can make an old error
+    // untrue — "needs at least one Grain ingredient" is not a complaint
+    // about an extract recipe — and a stale error left on screen is worse
+    // than none. Re-checked only when the list is already showing, so a
+    // form nobody has tried to save yet does not sprout complaints on its
+    // own.
+    const problems = document.getElementById('editor-problems');
+    if (problems && !problems.hidden) {
+      ui.showEditorProblems(model.validateRecipe(ui.readEditor()));
+    }
     return;
   }
 
@@ -197,6 +208,37 @@ function applyTextSize(px) {
 
 // Put back whatever was chosen last time.
 applyTextSize(storage.getSettings().textSize ?? storage.DEFAULT_TEXT_SIZE);
+
+
+/* --------------------------------------------------------------------------
+   The placeholders that fit
+   --------------------------------------------------------------------------
+   "Search recipes by name" runs off the end of a phone-width search box
+   and reads as "Search recipes by na…", which tells him nothing. On
+   narrow screens the short forms say the same thing in fewer letters;
+   the wide ones keep the fuller wording. One listener, because rotating
+   a tablet or dragging a window across the breakpoint should re-fit them
+   too.
+   -------------------------------------------------------------------------- */
+
+const narrowScreen = window.matchMedia('(max-width: 40rem)');
+
+function fitPlaceholders() {
+  const short = narrowScreen.matches;
+
+  const box = document.getElementById('search');
+  const lib = document.getElementById('lib-search');
+
+  if (box) box.placeholder = short ? 'Search by name' : 'Search recipes by name';
+  if (lib) {
+    lib.placeholder = short
+      ? 'Search by flavour'
+      : 'Search by flavour, hop or name';
+  }
+}
+
+narrowScreen.addEventListener('change', fitPlaceholders);
+fitPlaceholders();
 
 
 /* --------------------------------------------------------------------------
@@ -322,6 +364,10 @@ document.getElementById('lib-add').addEventListener('click', async () => {
   ui.renderRecipeBox();
   ui.setSelectedRecipe(copy.id);
   showScreen('detail');
+
+  // The copy landed in the recipe box; say so, rather than leaving him
+  // to look for it and wonder whether the tap worked.
+  ui.showToast('Added to my recipes.');
 });
 
 
@@ -441,7 +487,21 @@ async function discardBrewDay() {
 
 document.getElementById('start-brewday').addEventListener('click', () => {
   const recipe = ui.getSelectedRecipe();
-  if (recipe) beginBrewDay(recipe);
+  if (!recipe) return;
+
+  // A brew day on THIS recipe is already part way through and the button
+  // says RESUME (ui.js sets the label): pick the session up where it was
+  // left — step, started-at time, running timer and all — instead of
+  // starting a new one at step one. Starting over is still there, on
+  // Discard in the home screen's banner, but it is never the silent
+  // default.
+  const saved = brewday.savedBrewDay();
+  if (saved && saved.recipe.id === recipe.id) {
+    beginBrewDay(recipe, saved.stepIndex, saved.startedAt);
+    return;
+  }
+
+  beginBrewDay(recipe);
 });
 
 
@@ -490,7 +550,31 @@ document.getElementById('timer-pause').addEventListener('click', () => {
   brewday.pauseTimer();
 });
 
-document.getElementById('timer-reset').addEventListener('click', () => {
+document.getElementById('timer-reset').addEventListener('click', async () => {
+  const state = brewday.currentTimer();
+
+  // Reset wipes the clock back to the full length with no undo, so ask
+  // first — but only when there is something to lose. A fresh, untouched
+  // timer has nothing to protect and resets quietly, as it always did.
+  // A paused timer part way through counts too: the time it has already
+  // run is gone the same way.
+  const hasProgress = state !== null && (
+    timer.isRunning(state)
+    || (timer.isPaused(state) && state.remainingMs !== null
+        && state.remainingMs < state.totalMs)
+  );
+
+  if (hasProgress) {
+    const sure = await ui.askConfirm({
+      title: 'Reset the timer?',
+      body: 'It goes back to the full length, and the time already '
+          + 'counted is lost.',
+      confirmLabel: 'Reset it',
+      cancelLabel: 'Keep it',
+    });
+    if (!sure) return;
+  }
+
   brewday.resetTimer();
 });
 
@@ -602,6 +686,10 @@ document.getElementById('bd-exit').addEventListener('click', () => {
   const recipe = brewday.currentRecipe();
   brewday.exitBrewDay();
   refreshResumeBanner();
+
+  // Exit used to give no word at all on whether the place was kept. A
+  // moment's "saved" says it did, without demanding an answer.
+  ui.showToast('Progress saved.');
 
   if (recipe) {
     ui.setSelectedRecipe(recipe.id);

@@ -161,6 +161,20 @@ body {
   gap: var(--gap-big);
 }
 
+/* The scrollbar is the only cue that a list goes on below the fold, and
+   the default one is a thin grey whisper that reads as "nothing more
+   here". A brass thumb, wide enough to see, says "there is more —
+   scroll". Deliberately NOT paired with the standard `scrollbar-color`
+   property: where a browser supports both, the standard property makes
+   it ignore these ::-webkit- rules, and the whole point is the visible
+   thumb on the browsers this app is actually used on. */
+.screen__body::-webkit-scrollbar { width: 0.6rem; }
+.screen__body::-webkit-scrollbar-track { background: transparent; }
+.screen__body::-webkit-scrollbar-thumb {
+  background: var(--brass-dim);
+  border-radius: 3px;
+}
+
 .screen__body--centred {
   align-items: center;
   text-align: center;
@@ -198,8 +212,25 @@ body {
   min-height: var(--touch);
 }
 
-/* The maker's mark: a Saint Bernard, in the top bar of the recipe box
-   and nowhere else. It belongs beside the wordmark, so the home screen
+/* The mark doubles as the home button: a bare <button> wrapping the dog,
+   with no chrome of its own. The padding is invisible — no border, no
+   fill — and is only there to bring the tap target up from a thin sliver
+   to something a thumb can find; the negative margin cancels it out, so
+   the bar is exactly as tall as it was. */
+.mark-btn {
+  background: none;
+  border: none;
+  padding: 0.35rem;
+  margin: -0.35rem;
+  border-radius: var(--radius);
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  flex-shrink: 0;
+}
+
+/* The maker's mark: a Saint Bernard, drawn as a feed-sack stamp in the
+   app's own colours. It belongs beside the wordmark, so the home screen
    reads as the front of the thing and the working screens stay plain. */
 .mark {
   /* Not square any more: the mark is a bust, 100 x 114, cut off at the
@@ -214,12 +245,13 @@ body {
    beside it rather than centred in the bar. A nameplate reads left to
    right from its mark; a centred title with a logo stranded off to one
    side is the layout of a web page, not of a plate on a wall. */
-.mark + .topbar__title {
+.mark-btn + .topbar__title {
   text-align: left;
 }
 
 .topbar__title {
   flex: 1;
+  min-width: 0;
   margin: 0;
   color: var(--yellow);
   font-family: var(--face-plate);
@@ -228,9 +260,12 @@ body {
   letter-spacing: 0.055em;
   text-transform: uppercase;
   text-align: center;
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
+  /* A long recipe name wraps instead of being cut off mid-word: "HAYLOFT
+     OATM…" told him nothing about the beer he was looking at. The top
+     bar grows a line; nothing is lost. The ellipsis it replaces is why
+     the narrow-screen rules below no longer need to undo it. */
+  line-height: 1.1;
+  overflow-wrap: break-word;
 }
 
 /* An invisible block the same width as the back button, so the title sits
@@ -859,6 +894,12 @@ body {
   font-size: 0.9rem;
   letter-spacing: 0.06em;
   white-space: nowrap;
+  /* A stamp, not a control: a tag that looks tappable but is not is a
+     trap, so the cursor says "text" plainly. They are not made into
+     buttons either — a 24px-tall pill cannot meet this app's rule that
+     nothing tappable is smaller than --touch, and a step list full of
+     56px buttons is not a step list. */
+  cursor: default;
 }
 
 .tag--timer { border-color: var(--green-bright); color: var(--cream); }
@@ -918,6 +959,43 @@ body {
 .confirm__buttons .btn--danger {
   background: var(--rust);
   color: var(--cream);
+}
+
+/* ==========================================================================
+   THE TOAST
+   --------------------------------------------------------------------------
+   The dialog's quiet cousin: a "that is saved" confirmation that never
+   waits for an answer. It appears for a moment and fades.
+   ========================================================================== */
+
+/* Fixed over everything, but `pointer-events: none` means it can never
+   sit between a thumb and a button: even while it is showing, a tap on
+   what it covers lands on the button underneath. The brass keyline and
+   the plate face make it read as part of the hardware, not a web popup. */
+.toast {
+  position: fixed;
+  left: 50%;
+  bottom: var(--gap);
+  transform: translateX(-50%);
+  z-index: 40;
+  max-width: min(24rem, calc(100vw - 2 * var(--gap)));
+  margin: 0;
+  padding: var(--gap-tight) var(--gap-big);
+  background: var(--green-deep);
+  color: var(--cream);
+  border: 2px solid var(--brass-dim);
+  border-radius: var(--radius);
+  box-shadow: 0 4px 12px rgb(0 0 0 / 0.45);
+  font-family: var(--face-plate);
+  font-size: var(--size-body);
+  letter-spacing: 0.03em;
+  text-align: center;
+  pointer-events: none;
+  animation: toast-in 0.18s ease-out;
+}
+
+@keyframes toast-in {
+  from { opacity: 0; transform: translate(-50%, 0.6rem); }
 }
 
 /* ==========================================================================
@@ -1056,7 +1134,11 @@ body {
   font-size: var(--size-step);
   font-weight: 700;
   letter-spacing: 0.01em;
-  line-height: 1.05;
+  /* 1.05 was tight enough that a two-line title's ascenders and
+     descenders collided between the lines — "cut in half" at a glance.
+     1.15 keeps the two lines close, which is the look, without the
+     glyphs touching. */
+  line-height: 1.15;
   text-wrap: balance;          /* no orphaned last word on a two-line title */
   overflow-wrap: break-word;   /* a long ingredient name cannot overflow */
 }
@@ -1105,20 +1187,28 @@ body {
 }
 
 /* The countdown is what Joel looks at from the other side of the barn,
-   so the timer gets the full keyline treatment and the largest type in
-   the app. Everything else on a timed step is support. */
+   so the timer gets the largest type in the app. Everything else on a
+   timed step is support.
+
+   The strip is PINNED between the step area and the BACK/NEXT bar, not
+   down inside the scroll: on a phone the step text is long enough to
+   scroll, and when the clock and its controls sat down in that scroll
+   they could end up under the fixed bar — the Start button physically
+   unreachable without scrolling to it first, and at short viewports the
+   clock and the controls could never be on screen at the same time.
+   Pinned here as a flex sibling of the scroll area, they are always
+   visible together and nothing can cover them. The plate keeps the
+   footer's hardware: a brass rule over a green edge. */
 .bd-timer {
+  flex-shrink: 0;
   display: flex;
   flex-direction: column;
   align-items: center;
   gap: var(--gap);
-  padding: var(--gap-big);
+  padding: var(--gap) var(--gap-big);
   background: var(--green-deep);
-  border: 2px solid var(--green-mid);
-  border-radius: var(--radius);
-  box-shadow:
-    inset 0 0 0 5px var(--green-deep),
-    inset 0 0 0 6px var(--brass);
+  border-top: 2px solid var(--green-mid);
+  box-shadow: 0 -2px 0 var(--brass-dim);
 }
 
 .bd-timer__clock {
@@ -1138,6 +1228,24 @@ body {
   gap: var(--gap);
 }
 
+/* The "your timer was reset" notice, shown inside the pinned strip when
+   a saved timer could not be picked back up (see loadTimerForStep in
+   js/brewday.js). It lives with the clock it explains, so it is on
+   screen at the exact moment he is wondering why the clock is full.
+   Brass and italic: a quiet label, not an alarm — the reset already
+   happened, this only says so. */
+.bd-timer__note {
+  margin: 0;
+  width: 100%;              /* its own line, in either strip layout */
+  max-width: 34rem;
+  color: var(--brass);
+  font-family: var(--face-read);
+  font-size: var(--size-label);
+  font-style: italic;
+  line-height: 1.4;
+  text-align: center;
+}
+
 /* ==========================================================================
    NARROW SCREENS (phones, and the iPad held upright)
    ========================================================================== */
@@ -1146,22 +1254,16 @@ body {
   .screen__body { padding: var(--gap); gap: var(--gap); }
   .topbar       { padding: 0.5rem var(--gap); }
   .topbar__spacer { display: none; }
-  /* The wordmark stacks rather than truncates. At the Extra large text
-     size on a phone "WORKING DOG BREWERY" cannot fit on one line beside
-     the mark and the Settings button, and a nameplate reading "W..." is
-     worse than one reading over two lines -- stacked wordmarks are what
-     a real plate does anyway when the name is long. */
+  /* Smaller on a phone, where the wordmark stacks rather than
+     truncates: at the Extra large text size "WORKING DOG BREWERY"
+     cannot fit on one line beside the mark and the Settings button,
+     and a nameplate reading "W..." is worse than one reading over two
+     lines. The base rule already wraps freely instead of clipping —
+     the ellipsis and the overflow resets that used to live here went
+     with it — and the leading stays at the base 1.1: a recipe name
+     wrapped onto two lines at 1.02 let its descenders collide. */
   .topbar__title {
     font-size: var(--size-body);
-    /* The ellipsis from the base rule has to go with it: left on, it
-       clips every wrapped line instead of the one, and the nameplate
-       reads "W... DOG BR...". Wrapping freely makes the bar taller at
-       the biggest text size, which is the right trade -- someone who
-       asked for bigger text wants bigger text, not a shorter name. */
-    white-space: normal;
-    overflow: visible;
-    text-overflow: clip;
-    line-height: 1.02;
   }
   .panel        { padding: var(--gap); }
   .btn--big     { min-width: 0; width: 100%; }
@@ -1171,6 +1273,10 @@ body {
   .btn { padding: 0 var(--gap); }
   .screen__foot--split { flex-wrap: wrap; }
   .screen__foot--split .btn--big { order: -1; }
+  /* The recovery button in an empty result set rode right against the
+     fold at the big padding; the tighter one gives it room to breathe
+     above the footer. */
+  .empty { padding: var(--gap); }
 }
 
 /* ==========================================================================
@@ -1353,10 +1459,12 @@ body {
 }
 
 /* Honour a device set to reduce motion: the banner still appears and still
-   sounds, it just does not pulse. */
+   sounds, it just does not pulse. The toast still appears and still fades,
+   it just does not slide. */
 @media (prefers-reduced-motion: reduce) {
   .alert { animation: none; }
   .bd-progress__fill { transition: none; }
+  .toast { animation: none; }
 }
 
 /* ==========================================================================
@@ -1388,4 +1496,47 @@ body {
   :root { --size-timer: 4rem; --size-step: 2.5rem; }
   .mark { width: 2.1rem; height: 2.4rem; }
   .screen__foot--brewday { padding-bottom: calc(var(--gap) + 4px); }
+}
+
+/* ==========================================================================
+   SHORT SCREENS (a phone held sideways, a window dragged small)
+   --------------------------------------------------------------------------
+   Height, not width, is the scarce thing here: at 413px of it the bars,
+   the clock and the levers add up to more than the screen, and something
+   has to give — the recipe list on the home screen was down to a 162px
+   window with the first card entirely below the fold, which read as an
+   empty screen. So the chrome gives up its padding, the brew-day buttons
+   come down to --touch (still the biggest targets in the app, by rule),
+   and the timer strip turns on its side: clock and Start/Pause/Reset
+   share one row instead of competing for two. Nothing tappable gets
+   smaller than --touch; only the space around things does.
+
+   30rem is 480px at the browser's initial font size — the same unit the
+   width rules above use, and unaffected by the app's own text-size
+   setting. A tall phone in portrait does not match; a short one does.
+   ========================================================================== */
+
+@media (max-height: 30rem) {
+  :root { --size-timer: 3rem; --size-step: 2.5rem; }
+
+  .topbar       { padding: 0.35rem var(--gap); }
+  .screen__body { padding: var(--gap); gap: var(--gap); }
+  .bd-stack     { gap: var(--gap); }
+
+  .screen__foot { padding: 0.5rem var(--gap) 0.75rem; }
+  .screen__foot--brewday { padding-bottom: calc(0.75rem + 4px); }
+  .btn--big,
+  .btn--next,
+  .btn--back    { min-height: var(--touch); }
+
+  /* The clock and its controls, side by side. They wrap back onto two
+     rows rather than overflow on a screen too narrow for the pair. */
+  .bd-timer {
+    flex-direction: row;
+    flex-wrap: wrap;
+    justify-content: center;
+    align-items: center;
+    gap: 0.5rem var(--gap);
+    padding: 0.5rem var(--gap);
+  }
 }

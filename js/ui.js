@@ -464,6 +464,21 @@ export function renderRecipeDetail() {
 
   if (title) title.textContent = recipe.name;
   body.replaceChildren(...recipeDetailParts(recipe));
+
+  // The brew-day button tells the truth about the brew day's state. A
+  // recipe with a brew day already part way through offers to pick it
+  // up, not to start again — tapping START and being thrown back to
+  // step one, running timer and all, was a real trap. The click handler
+  // in app.js does the matching; starting over is still there, on
+  // Discard in the home screen's banner, but it is never the silent
+  // default.
+  const startBtn = document.getElementById('start-brewday');
+  if (startBtn) {
+    const saved = storage.getBrewDay();
+    startBtn.textContent = saved && saved.recipeId === recipe.id
+      ? 'RESUME BREW DAY'
+      : 'START BREW DAY';
+  }
 }
 
 
@@ -988,6 +1003,33 @@ export async function askConfirm({
 /** Forget which recipe was being looked at — after deleting it, say. */
 export function clearSelectedRecipe() {
   selectedId = null;
+}
+
+
+/* ==========================================================================
+   THE TOAST
+   --------------------------------------------------------------------------
+   The dialog's quiet cousin. "Progress saved", "Added to my recipes":
+   things that went well, said once, for a moment, without demanding an
+   answer. A dialog for these would be a question with no question in it.
+   ========================================================================== */
+
+let toastTimer = null;
+
+/**
+ * Show a brief confirmation. Two in quick succession replace each other
+ * rather than queueing — the second one is the news.
+ * @param {string} message
+ */
+export function showToast(message) {
+  const toast = document.getElementById('toast');
+  if (!toast) return;
+
+  toast.textContent = message;
+  toast.hidden = false;
+
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => { toast.hidden = true; }, 2600);
 }
 
 
