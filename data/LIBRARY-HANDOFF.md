@@ -7,14 +7,26 @@ Everything below describes the data only — not the app screens.
 
 ## Session summary
 
-Built a 1,200-recipe starter library for Brew Station from three public
-brewing archives, deduplicated it, and added generated tasting notes and
-searchable flavour tags so the library can be browsed and searched by
-taste as well as by style. The data file, a browse/search screen, and the
-build pipeline are all merged to `main` (commit `a050870`).
+**2026-12-20: the library was rebuilt as the whole DIY Dog collection.** The
+user's curation decision (2026-12-19) was: real recipes with real prose and
+real mash data matter more than recipe count; the artificially enforced
+150-per-style balance was neither needed nor wanted; and unless other
+reputable recipes could be found, use the DIY Dog ones. They could not be
+found — the only alternatives are personal BeerXML stashes with vague licences
+and GPL-licensed dumps, neither brewery-grade nor shareable — so the two
+unlicensed archive dumps (960 recipes with no prose and invented mash data)
+came out, the quality filter and the dedupe were turned off, and all 325
+published BrewDog recipes were processed. 324 are in the library.
 
-The remaining work on the data is **curation**: 1,200 is a machine-picked
-set, and a good number of them are not worth Joel's scroll time.
+The rebuild also carries the brewery's full published metadata — description,
+tip, tagline, twist, food pairings, ABV, IBU, target gravities, first-brewed
+date — on every recipe, displays it in the app, and folds it into `notes` when
+a recipe is copied into Joel's box.
+
+The previous state, for history: a 1,200-recipe starter library from three
+sources, balanced 150-per-style, with generated taste lines standing in for
+prose on 80% of it. That version is in git history (commits `df76294` through
+`a050870`); this file describes what is there now.
 
 ---
 
@@ -22,9 +34,10 @@ set, and a good number of them are not worth Joel's scroll time.
 
 | Thing | Path | Notes |
 |---|---|---|
-| The library | `data/recipe-library.json` | 2.03 MB, ~205 KB gzipped, 1,200 recipes |
-| How it was made | `data/README.md` | Sources, licensing, the selection funnel |
+| The library | `data/recipe-library.json` | 0.7 MB, 324 recipes |
+| How it was made | `data/README.md` | Sources, licensing, the one exclusion |
 | Build pipeline | `tools/recipe-library/` | Not shipped to the browser |
+| Copy regression test | `tests/library-copy.test.mjs` | Guards the notes-folding on copy |
 
 The library is **read-only**. It is held in memory, never written to
 `localStorage`. Joel's own recipes are separate; copying a library recipe
@@ -42,179 +55,116 @@ The file also carries `schemaVersion`, `library`, `builtAt`,
 id             "lib_<style>_<8-hex>"   content hash — stable across rebuilds
 name           recipe name as published
 style          ale | ipa | lager | other | porter | sour | stout | wheat
-method          all-grain | extract
-batchGallons   4.7 – 5.75
-mash           { tempF, minutes }  or null
-boilMinutes    30 | 45 | 60 | 90
+method         all-grain (every library recipe is; the field stays for the
+               app's shape)
+batchGallons   5.28 on every recipe (BrewDog published 20 L)
+mash           { tempF, minutes }      real, as published, on every recipe
+boilMinutes    60 on every recipe
 ingredients[]  { kind, amount, unit, name, atMinute }
                  kind = grain | extract | hop | yeast | other
                  atMinute = boil addition time, null for non-hops
-fermentation[] { stage, days, tempF }
-notes          written by the converter, not by a brewer
+fermentation[] { stage, days, tempF }  tempF real; days a homebrew default
+notes          written by the converter
 customSteps    [] on every library recipe
 createdAt / updatedAt
+source         "DIY Dog" on every recipe
+description    the brewery's own words — on all 324
+tips           the brewery's brewing tip — on all 324
+tagline        the brewery's one-liner — on all 324
+twist          the brewery's finishing note — on 111 (not where the tip
+               already says it)
+abv            published ABV — on all 324
+ibu            published IBU — on 319 (source records none for 5)
+firstBrewed    "04/2007" as published — on all 324
+targetOG       1056 means 1.052 — on all 324
+targetFG       on 319
+foodPairing[]  the brewery's pairings — on all 324
+taste          generated one-liner from the ingredients — on all 324
+flavour        up to 14 searchable flavour tags — on all 324
 ```
 
-### The five fields added on top of the app's normal recipe shape
-
-| Field | Coverage | What it is |
-|---|---|---|
-| `source` | 1,200 | Which archive it came from |
-| `taste` | 1,200 | **Generated** one-line tasting note, derived from the ingredients |
-| `flavour` | 1,200 | Up to 14 searchable flavour tags, strongest contributor first |
-| `description` | **240** | The brewery's own published description — DIY Dog only |
-| `tips` | **240** | The brewery's own brewing tip — DIY Dog only |
-
-`taste` and `flavour` are mine; `description` and `tips` are the
-brewery's words. Nothing in `taste` or `flavour` came from a human
-taster — they are inferred from hops, yeast and malts via a hand-written
-lexicon (123 hops, 69 yeasts, 91 malts) in
-`tools/recipe-library/flavour.py`.
+`taste` and `flavour` are ours, inferred from hops, yeast and malts via the
+hand-written lexicon (124 hops, 69 yeasts, 91 malts) in
+`tools/recipe-library/flavour.py`. Everything else under "the brewery's" is
+BrewDog's published words and numbers.
 
 The `id` is a hash of the recipe's content, so **do not hand-edit ids**.
-Deleting recipes is safe; renaming or changing ingredients makes the id
-no longer match its content, which only matters if the pipeline is re-run.
+Deleting recipes is safe; renaming or changing ingredients makes the id no
+longer match its content, which only matters if the pipeline is re-run.
 
 ---
 
-## What's in the 1,200
+## The curation decisions (2026-12-19/20, made by the user)
 
-**By style** — exactly 150 each: `ale`, `ipa`, `lager`, `other`,
-`porter`, `sour`, `stout`, `wheat`
-
-**By method** — 600 all-grain, 600 extract
-
-**By source**
-- DIY Dog — 240 (BrewDog's published collection; the only ones with real prose and real mash data)
-- Brewtoad archive — 809 (site shut down 2018)
-- Brewgr archive — 151 (site shut down January 2026)
-
-**Ingredient density** — fermentables: 1 / 5 / 11 (min / median / max).
-Hop additions: 1 / 4 / 20. Every recipe lists a yeast.
-
-**Flavour vocabulary** — 116 distinct tags. Most common: floral (947),
-spicy (803), clean (720), crisp (718), citrus (690), caramel (649),
-herbal (609), earthy (565), malty (544), grapefruit (527).
-The long tail is where the interesting searches are: peach (283),
-apricot (266), mango (167), blackcurrant (54), passionfruit (133),
-campfire (31), barnyard (41), mojito (21), lemongrass (20).
+1. **No artificially enforced balance.** The 150-per-style and 600/600
+   method splits were picker inventions, not the collection's shape. Gone.
+2. **DIY Dog only.** It is the only source with substance: real prose and
+   real mash data. The two archive dumps had zero usable prose, invented mash
+   defaults, and no licence. No other reputable, shareable source with
+   brewery-grade prose exists (checked 2026-12-19).
+3. **Process everything, filter nothing.** All 325 published recipes go
+   through the converter in `keep_all` mode; the quality floors and the
+   dedupe are off; the app's own `validateRecipe()`/`buildSteps()` are the
+   only gate.
+4. **Result: 324.** The one exclusion is **AB:19** — the source publishes an
+   empty ingredient list for it (a blend of two barrel-aged imperial saisons
+   whose component recipes BrewDog never published). The app cannot brew a
+   recipe with nothing in it. If a future dataset fills it in, it goes back
+   in automatically on the next rebuild.
 
 ---
 
-## Known weaknesses — the cull list
+## What's in the 324
 
-Ranked by how much they hurt the browsing experience.
+**By style** — ipa 116, ale 103, stout 44, lager 27, sour 13, porter 11,
+wheat 10. No `other`: every recipe classified from BrewDog's own tagline.
 
-### 1. The `other` bucket is a dumping ground — 150 recipes
-All 150 `other` recipes are from the Brewgr archive, and **all 151
-Brewgr recipes** landed there. Brewgr's dump has no usable style field,
-so the keyword classifier had nothing to work from. Many are obviously
-classifiable from their name and taste — "Aliso Pilz" is a lager, "All
-Chinhook all the time" is an IPA. This is the biggest single
-improvement available and it is fixable by reclassifying from name +
-flavour tags rather than by deleting.
+**By method** — all 324 all-grain. BrewDog published homebrew recipes, all
+all-grain; the extract half of the old library is gone.
 
-### 2. 960 recipes have invented mash and fermentation figures
-Only DIY Dog's 240 carry real mash data. The other 960 got defaults
-from the converter; 360 of them carry the exact default 152 °F / 60 min.
-The grain bills, hops, amounts and timings are genuine — the
-temperatures and durations largely are not. Either accept them as
-sensible starting points or strip `mash`/`fermentation` from
-non-DIY-Dog recipes so the app shows nothing rather than something wrong.
+**Metadata coverage** — description/tips/tagline/abv/firstBrewed/targetOG/
+foodPairing on all 324; twist on 111; ibu and targetFG on 319.
 
-### 3. Junk names — 183 recipes carry at least one flag
-Overlapping counts, union is 183 of 1,200:
+**The variant families are kept on purpose.** The collection has near-duplicate
+groups that the old blunt dedupe would have collapsed: the Russian Doll
+trilogy (one recipe at pale/IPA/double strength), the four Hello My Name Is
+double IPAs (same base, four fruit infusions), the Paradox cask series (same
+stout, different barrels), Punk IPA and its whisky-cask-aged Storm, the
+Jack Hammer / Hop Shot / Chili Hammer base, and others. They are different
+beers with different words; "no two recipes look alike" was a rule of the old
+balanced library, not of this one. If they ever read as clutter, the fix is
+curation (drop specific names), not the pipeline.
 
-| Flag | Count | Examples |
-|---|---|---|
-| "clone" in the name | 64 | `A Zombie Dust Clone`, `AB Clone` |
-| Vendor / kit names | 63 | `AHS American Pale Ale`, `AnteK HT BYO clone` |
-| Under 8 characters | 43 | `AA Anon`, `AB:01` |
-| 4+ digits | 20 | `#Mashtag 2013`, `American White Dec 2018` |
-| ALL CAPS | 10 | `AB:01`, `AB:12` |
-
-Spread across styles: ale 38, other 32, porter 30, ipa 24, stout 21,
-lager 16, wheat 13, sour 9.
-
-### 4. The generated tasting notes repeat
-855 distinct `taste` lines across 1,200 recipes. The template is always
-"X, Y and Z from the hops, over a P and Q malt base." The worst offender
-appears 18 times verbatim. Scrolling 1,200 of these will feel mechanical.
-Options: vary the sentence templates, drop `taste` where `description`
-exists, or shorten it to a tag strip and let `flavour` do the work.
-
-### 5. Only 240 of 1,200 have real prose
-The DIY Dog subset is clearly the strongest material — brewery
-descriptions, brewing tips, real mash figures. It is also unevenly
-distributed: ale 75, ipa 75, stout 36, lager 25, porter 10, sour 10,
-wheat 9, other 0. Weighting the library toward DIY Dog would raise
-quality but break the 150-per-style balance.
-
-### 6. The style balance is artificial
-Exactly 150 per style and exactly 600/600 all-grain/extract were forced
-by the picker, not found in the data. `ale` is a catch-all for anything
-that didn't match a more specific keyword. If balance doesn't matter,
-dropping that constraint frees up slots for better recipes.
-
-### 7. Thin recipes
-24 recipes have a single fermentable; 6 have a single hop addition.
-Some are legitimately single-malt or single-hop beers, some are just
-incomplete submissions. Worth eyeballing.
-
-### 8. Lexicon blind spots
-Any hop, yeast or malt outside the lexicon contributes nothing to
-`taste` or `flavour`. No recipe ended up with fewer than 4 tags, so
-nothing is empty, but an unusual ingredient may be silently ignored.
-Adding to `flavour.py` and re-running `enrich.py` fixes a gap.
+**The odd names are real.** `AB:01`–`AB:25` are the Abstrakt series,
+`Dog A`–`Dog G` are experimental stouts, `#Mashtag 2013` is a beer BrewDog
+actually made. Verified against the Punk API source 2026-12-19.
 
 ---
 
-## How the 1,200 were chosen
+## Known weaknesses — what is left after the rebuild
 
-```
-425,090  raw recipes across three archives
-318,098  survived conversion and the quality filter
-313,331  after removing exact duplicates
-234,578  after removing recipes sharing a name
-219,943  after removing recipes with identical ingredient sets
-  1,200  balanced pick, highest-scoring per style/method bucket
-```
+Most of the old cull list died with the rebuild: the `other` dumping ground
+(gone — no `other` recipes), invented mash data (gone — all real), junk names
+(gone — every name is BrewDog's own), repetitive generated notes (mitigated —
+cards show the brewery's tagline, detail leads with their description), the
+prose gap (gone — 100%), the artificial balance (gone).
 
-Deduplication fingerprints each recipe by a SHA-1 of its normalised
-ingredient-name set, so near-identical beers were already removed.
-Scoring favoured complete data, plausible quantities and recognisable
-ingredients.
+What remains, all small:
 
----
-
-## Time-sensitive: the 219,943-recipe pool
-
-The deduplicated pool (`all-unique.jsonl`, in this session's scratchpad)
-**is not in the repository.** The scratchpad is session-specific and
-gets cleared.
-
-That means: once this session's scratchpad is gone, swapping culled
-recipes for fresh ones requires re-running the pipeline from the three
-source clones (~3.5 GB of downloads), per
-`tools/recipe-library/README.md`.
-
-If replacements are wanted, say so and a candidate pool — the next few
-thousand ranked recipes — can be committed to the repo before that
-happens. It is cheap now and expensive later.
-
----
-
-## Licensing — matters if recipes are added or text is written
-
-| Source | Terms | What was taken |
-|---|---|---|
-| DIY Dog | Free to use and share, **non-commercial only** | Everything, prose included |
-| Brewtoad archive | No licence stated | Factual data only — ingredients, amounts, timings. No prose. |
-| Brewgr archive | No licence stated | Factual data only. No prose. |
-
-Brewtoad's notes fields were 100% empty and Brewgr's were ~90%
-boilerplate, so discarding their prose cost almost nothing. Do not
-backfill descriptions from those two sources.
+1. **Fermentation length is a default** (14 days; 21 for lagers and sours).
+   BrewDog published the temperature, which is used as published; the duration
+   simply is not in the source.
+2. **Five recipes lack IBU or final gravity** because the source records none.
+   The panels omit them rather than guessing.
+3. **The style filter shows an "Other" chip with zero results.** `STYLES` is
+   shared with the Recipe Box's editor, so it is not library-specific; hiding
+   empty chips in `js/library.js` is the fix if it bothers anyone.
+4. **Every card says ALL-GRAIN.** True and redundant now that extract is gone;
+   hiding the method badge when the library is uniform is a two-line change.
+5. **Lexicon blind spots.** Any hop, yeast or malt outside `flavour.py`
+   contributes nothing to `taste` or `flavour`. Pioneer was added 2026-12-20
+   (it was the one recipe with no taste line). Add to `flavour.py` and re-run
+   `enrich.py` to fix any other gap.
 
 ---
 
@@ -224,30 +174,84 @@ From the repo root:
 
 ```bash
 node tools/recipe-library/validate.mjs data/recipe-library.json
-```
-
-```bash
 node tools/recipe-library/steps-check.mjs data/recipe-library.json
+node --test tests/
 ```
 
-These import the app's real validation and brew-step rules from `js/`,
-so they test against what the app actually enforces rather than a copy.
+These import the app's real validation and brew-step rules from `js/`, so they
+test against what the app actually enforces rather than a copy. Every recipe
+must pass all of them.
 
 **If `data/recipe-library.json` changes, bump `CACHE_NAME` in
-`service-worker.js`** (currently `brew-barn-v7`) or installed copies
-will keep serving the old file. Adding a `.md` file does not need a bump
-— only files the service worker precaches.
+`service-worker.js`** (currently `brew-barn-v12`) or installed copies will
+keep serving the old file. Adding a `.md` file does not need a bump — only
+files the service worker precaches.
+
+---
+
+## How to rebuild it from scratch
+
+Needs Python 3 (no packages) and Node. One small checkout and four commands —
+the 3.5 GB of archive dumps the old pipeline needed are not required any more:
+
+```bash
+git clone --depth 1 https://github.com/samjbmason/punkapi.git /tmp/punkapi
+
+python3 tools/recipe-library/convert.py "DIY Dog" json /tmp/punkapi/data out/diydog.jsonl keep_all
+```
+
+Then sort the rows A–Z by name and drop AB:19 (empty ingredient list in the
+source — see `data/README.md`; a two-line Python one-liner, documented in
+`tools/recipe-library/README.md`), write them to `out/library.jsonl`, and:
+
+```bash
+python3 tools/recipe-library/emit.py out/library.jsonl out/library.json
+python3 tools/recipe-library/enrich.py out/library.json /tmp/punkapi/data data/recipe-library.json
+
+cd tools/recipe-library && node validate.mjs ../../data/recipe-library.json
+cd tools/recipe-library && node steps-check.mjs ../../data/recipe-library.json
+```
+
+`keep_all` is the fifth argument to `convert.py`: it skips the quality floors
+in `finish()` and lets the app's validators be the only gate. Without it, the
+old quality filter applies (kept for any future multi-source build).
+
+---
+
+## Licensing — matters if recipes are added or text is written
+
+| Source | Terms | What was taken |
+|---|---|---|
+| DIY Dog | Free to use and share, **non-commercial only** | Everything, prose included |
+
+The two archive dumps are no longer part of the library. If recipes are ever
+added from anywhere else, check the licence first: DIY Dog's terms cover this
+gift, and nothing else in the pipeline has a licence this clean. Do not
+backfill descriptions from the unlicensed dumps; they carry no prose anyway.
 
 ---
 
 ## Terminology established
 
-- **BeerXML** — the standard interchange format for brewing recipes; what the two archive dumps were in
-- **Fingerprint deduplication** — hashing a normalised ingredient set so recipes with the same ingredients collapse to one, regardless of name
-- **Stemming** — truncating a search word so "peachy" also matches "peach"; done here by cutting at most 2 letters with a floor of 4, because deeper cuts made "blackcurrant" match every black malt
-- **Precache** — the service worker downloading files up front so the app works offline; the list is `APP_FILES` in `service-worker.js`
-- **PWA** — Progressive Web App; a website that installs to the home screen and runs offline
-- **Catch-all bucket** — a style value used when classification fails; here `ale` and `other`
+- **BeerXML** — the standard interchange format for brewing recipes; what the
+  two archive dumps were in (now gone from the library)
+- **keep_all** — the converter's no-quality-filter mode; the app's validators
+  are the only gate
+- **The twist** — the brewery's published finishing note (late additions or
+  barrel ageing), its own field because it is not always in the ingredient list
+- **Stemming** — truncating a search word so "peachy" also matches "peach";
+  done by cutting at most 2 letters with a floor of 4, because deeper cuts
+  made "blackcurrant" match every black malt
+- **Precache** — the service worker downloading files up front so the app
+  works offline; the list is `APP_FILES` in `service-worker.js`
+- **PWA** — Progressive Web App; a website that installs to the home screen
+  and runs offline
+- **Fingerprint deduplication** — hashing a normalised ingredient set so
+  recipes with the same ingredients collapse to one. Used by the old
+  multi-source build; deliberately NOT run on this library
+- **Catch-all bucket** — a style value used when classification fails; the old
+  library's `other` (all Brewgr) and its `ale` catch-all. The new library has
+  no `other` recipes at all
 
 ---
 
@@ -255,5 +259,6 @@ will keep serving the old file. Adding a `.md` file does not need a bump
 
 - Only `js/storage.js` may touch `localStorage`
 - `.gitignore` excludes `*backup*.json`, `*recipes*.json`, `brew-barn-*.json` — Joel's own recipes must never reach the public repo
-- Develop on `claude/exciting-dijkstra-smodix`; pushing to `main` needs explicit permission each time
+- Develop on a branch off `main` (the library rebuild lives on
+  `library/diy-dog-rebuild`); pushing to `main` needs explicit permission each time
 - Change a precached file → bump `CACHE_NAME`

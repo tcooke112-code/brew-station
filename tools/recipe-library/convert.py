@@ -89,12 +89,18 @@ def map_style(style_name, style_type, recipe_name):
     t = (style_type or '').lower()
     n = (recipe_name or '').lower()
 
-    for w in NOTBEER:
-        if w in (s if s else n):
-            return None                     # not beer: drop
-
     by_style = classify(s) if s else None
     by_name  = classify(n)
+
+    # The not-beer veto applies ONLY when nothing else says beer. A "barley
+    # wine" is a beer style, and "aged in a red wine barrel" is a process,
+    # not a drink - vetting on those words first dropped every barrel-aged
+    # BrewDog recipe. Something that matches no style keyword at all and
+    # does match a non-beer word is mead, cider or wine: drop it.
+    if not by_style and not by_name:
+        for w in NOTBEER:
+            if w in (s if s else n):
+                return None
 
     # The declared style wins, EXCEPT where it is only the catch-all "ale"
     # and the brewer's own name says something more specific. "Double IPA -
@@ -136,7 +142,7 @@ def fermentable_kind(ftype, fname):
 
 # ---------- BeerXML -> recipe ----------
 
-def convert_beerxml(path, source):
+def convert_beerxml(path, source, keep_all=False):
     try:
         if os.path.getsize(path) > MAX_BYTES:
             return None
@@ -285,11 +291,11 @@ def convert_beerxml(path, source):
 
     return finish(name, style, method, gal, boil, ingredients, dry_hops,
                   grain_lb, extract_lb, hop_oz, yeast_n, source, had_style,
-                  mash=None, ferm_tempF=None)
+                  mash=None, ferm_tempF=None, keep_all=keep_all)
 
 # ---------- DIY Dog JSON -> recipe ----------
 
-def convert_diydog(path, source):
+def convert_diydog(path, source, keep_all=False):
     try:
         d = json.load(open(path, encoding='utf-8'))
     except Exception:
@@ -375,11 +381,14 @@ def convert_diydog(path, source):
 
     style = map_style(d.get('tagline') or '', 'Ale', name)
     if style is None:
-        return None
+        if not keep_all:
+            return None
+        style = 'other'      # keep_all: the app has an 'other' bucket; the
+                             # app's own validators judge the rest
 
     return finish(name, style, 'all-grain', gal, boil, ingredients, dry_hops,
                   grain_lb, 0.0, hop_oz, yeast_n, source, bool(d.get('tagline')),
-                  mash=mash, ferm_tempF=ferm_tempF)
+                  mash=mash, ferm_tempF=ferm_tempF, keep_all=keep_all)
 
 # ---------- shared tail: validate, default, score ----------
 
@@ -388,32 +397,43 @@ FERM_DEFAULT = {'lager': (21, 50), 'sour': (21, 72), 'stout': (14, 66),
 
 def finish(name, style, method, gal, boil, ingredients, dry_hops,
            grain_lb, extract_lb, hop_oz, yeast_n, source, had_style,
-           mash, ferm_tempF):
+           mash, ferm_tempF, keep_all=False):
 
-    if yeast_n != 1:
-        return None                                  # need exactly one yeast
-    if not (0.25 <= hop_oz <= 40):
-        return None
-    if method == 'all-grain':
-        if not (2.0 <= grain_lb <= 45.0):
+    # keep_all (the curated single-source rebuild) skips the quality floors -
+    # the arbitrary quantity ranges and the "usable schedule" rule - and lets
+    # the app's own validateRecipe()/buildSteps() be the only gate. The
+    # defaults below still apply, because a recipe object without them is not
+    # a recipe the app can render.
+    if not keep_all:
+        if yeast_n != 1:
+            return None                              # need exactly one yeast
+        if not (0.25 <= hop_oz <= 40):
             return None
-        if not any(i['kind'] == 'grain' for i in ingredients):
-            return None
-        if mash is None:
-            mash = {'tempF': 152, 'minutes': 60}     # standard single infusion
-    else:
-        if not any(i['kind'] == 'extract' for i in ingredients):
-            return None
-        if not (1.5 <= extract_lb <= 20.0):
-            return None
-        mash = None
+        if method == 'all-grain':
+            if not (2.0 <= grain_lb <= 45.0):
+                return None
+            if not any(i['kind'] == 'grain' for i in ingredients):
+                return None
+        else:
+            if not any(i['kind'] == 'extract' for i in ingredients):
+                return None
+            if not (1.5 <= extract_lb <= 20.0):
+                return None
+            mash = None
 
-    if not (3 <= len(ingredients) <= 40):
-        return None
+        if not (3 <= len(ingredients) <= 40):
+            return None
 
-    hops_with_time = [i for i in ingredients if i['kind'] == 'hop' and i['atMinute'] is not None]
-    if not hops_with_time:
-        return None                                  # no boil hops = unusable schedule
+        hops_with_time = [i for i in ingredients
+                          if i['kind'] == 'hop' and i['atMinute'] is not None]
+        if not hops_with_time:
+            return None                              # no boil hops = unusable schedule
+
+    if method == 'all-grain' and mash is None:
+        mash = {'tempF': 152, 'minutes': 60}         # standard single infusion
+
+    hops_with_time = [i for i in ingredients
+                      if i['kind'] == 'hop' and i['atMinute'] is not None]
 
     days, tempF = FERM_DEFAULT.get(style, (14, 68))
     if ferm_tempF and 45 <= ferm_tempF <= 85:
@@ -459,12 +479,12 @@ def finish(name, style, method, gal, boil, ingredients, dry_hops,
 # ---------- driver ----------
 
 def worker(args):
-    paths, source, kind = args
+    paths, source, kind, keep_all = args
     out = []
     fn = convert_diydog if kind == 'json' else convert_beerxml
     for p in paths:
         try:
-            r = fn(p, source)
+            r = fn(p, source, keep_all)
         except Exception:
             r = None
         if r:
@@ -473,6 +493,10 @@ def worker(args):
 
 def main():
     source, kind, root, outfile = sys.argv[1], sys.argv[2], sys.argv[3], sys.argv[4]
+    # Fifth argument "keep_all": skip the quality floors in finish() and let
+    # the app's own validateRecipe()/buildSteps() be the only gate. Used for
+    # the curated single-source rebuild - see data/LIBRARY-HANDOFF.md.
+    keep_all = len(sys.argv) > 5 and sys.argv[5] == 'keep_all'
     ext = '.json' if kind == 'json' else '.xml'
     paths = []
     for dirpath, _dirs, files in os.walk(root):
@@ -482,7 +506,8 @@ def main():
     paths.sort()
     print(f'{source}: {len(paths)} files', flush=True)
 
-    chunks = [(paths[i:i + 500], source, kind) for i in range(0, len(paths), 500)]
+    chunks = [(paths[i:i + 500], source, kind, keep_all)
+              for i in range(0, len(paths), 500)]
     kept = 0
     with open(outfile, 'w', encoding='utf-8') as fh, ProcessPoolExecutor() as ex:
         for i, batch in enumerate(ex.map(worker, chunks, chunksize=2)):

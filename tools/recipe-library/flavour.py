@@ -29,6 +29,7 @@ HOPS = {
     'cascade':          ['grapefruit', 'citrus', 'floral', 'spicy'],
     'centennial':       ['citrus', 'grapefruit', 'lemon', 'floral'],
     'chinook':          ['pine', 'grapefruit', 'resin', 'spicy'],
+    'pioneer':          ['spicy', 'earthy', 'herbal', 'blackcurrant'],
     'columbus':         ['resin', 'dank', 'pungent', 'herbal', 'pepper'],
     'tomahawk':         ['resin', 'dank', 'pungent', 'herbal'],
     'zeus':             ['resin', 'dank', 'pungent', 'herbal'],

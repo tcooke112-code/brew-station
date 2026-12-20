@@ -1,80 +1,66 @@
 # Rebuilding the recipe library
 
-These scripts turn public BeerXML dumps into `data/recipe-library.json`.
-Nothing here ships with the app — it is a one-off build pipeline, kept so the
-library can be rebuilt at a different size or from a different source later.
+These scripts turn BrewDog's published DIY Dog collection into
+`data/recipe-library.json`. Nothing here ships with the app — it is a build
+pipeline, kept so the library can be rebuilt from scratch.
 
 Needs Python 3 (no packages) and Node (only for the checks and the search demo).
 
-## 1. Fetch the sources
+## Rebuilding the library
 
-Roughly 3.5 GB of XML, so put them somewhere temporary rather than in the project.
-
-```bash
-mkdir -p /tmp/brew-sources && cd /tmp/brew-sources
-```
+The library is the whole DIY Dog collection (see `data/LIBRARY-HANDOFF.md`).
+One small checkout; the 3.5 GB of archive dumps the old pipeline needed are
+not required any more:
 
 ```bash
-git clone --depth 1 https://github.com/scheb/brewtoad-beer-recipes.git
+git clone --depth 1 https://github.com/samjbmason/punkapi.git /tmp/punkapi
+mkdir -p out
 ```
+
+Convert every published recipe with the quality filter off — `keep_all` is
+the fifth argument; without it the old quality floors apply:
 
 ```bash
-git clone --depth 1 https://github.com/scheb/brewgr-beer-recipes.git
+python3 tools/recipe-library/convert.py "DIY Dog" json /tmp/punkapi/data out/diydog.jsonl keep_all
 ```
+
+Sort A–Z and drop AB:19 — the source publishes an empty ingredient list for
+it (a blend whose component recipes BrewDog never published), and the app
+cannot brew a recipe with nothing in it:
 
 ```bash
-git clone --depth 1 https://github.com/samjbmason/punkapi.git
+python3 - <<'EOF'
+import json
+rows = [json.loads(l) for l in open('out/diydog.jsonl')]
+rows = [r for r in rows if r['name'] != 'AB:19']
+rows.sort(key=lambda r: r['name'].lower())
+with open('out/library.jsonl', 'w') as f:
+    for r in rows:
+        f.write(json.dumps(r, ensure_ascii=False) + '\n')
+print(len(rows), 'recipes')
+EOF
 ```
 
-## 2. Convert each source
-
-`convert.py <label> <xml|json> <folder> <output.jsonl>` reads every recipe file,
-keeps the ones that survive the quality filter, and writes one JSON object per
-line. The Brewtoad pass takes a few minutes; it uses every core it can find.
+Write the recipe file, then join the brewery's published words and numbers
+and generate the taste line and flavour tags:
 
 ```bash
-cd /tmp/brew-sources && mkdir -p out
+python3 tools/recipe-library/emit.py out/library.jsonl out/library.json
+python3 tools/recipe-library/enrich.py out/library.json /tmp/punkapi/data data/recipe-library.json
 ```
 
-```bash
-python3 ~/brew-station/tools/recipe-library/convert.py "DIY Dog" json punkapi/data out/diydog.jsonl
-```
+## The old three-source build (historical)
 
-```bash
-python3 ~/brew-station/tools/recipe-library/convert.py "Brewgr archive" xml brewgr-beer-recipes/recipes out/brewgr.jsonl
-```
+The November 2026 library was a balanced 1,200-recipe pick from DIY Dog plus
+the Brewtoad and Brewgr archives (3.5 GB of BeerXML dumps, a quality filter,
+three dedupe passes and a 150-per-style pick). That build was retired on
+2026-12-20: the two archives carried no prose and no licence, and the
+curation decision was that real recipes with real words beat recipe count.
+The scripts still support it — `dedupe.py` is unchanged, and `convert.py`
+without `keep_all` still applies the quality floors — but nothing in the
+current library comes from it.
 
-```bash
-python3 ~/brew-station/tools/recipe-library/convert.py "Brewtoad archive" xml brewtoad-beer-recipes/recipes out/brewtoad.jsonl
-```
-
-## 3. Remove duplicates and pick a balanced set
-
-The last argument is how many recipes you want. It writes `library.jsonl` (the
-pick) and `all-unique.jsonl` (the whole deduplicated pool, ~220,000 recipes), and
-prints how many survived each pass.
-
-```bash
-python3 ~/brew-station/tools/recipe-library/dedupe.py out/diydog.jsonl out/brewtoad.jsonl out/brewgr.jsonl out 1200
-```
-
-## 4. Write the recipe file
-
-```bash
-python3 ~/brew-station/tools/recipe-library/emit.py out/library.jsonl out/library.json
-```
-
-## 5. Add the reading material and the search tags
-
-`enrich.py` adds a `taste` line and `flavour` tags to every recipe, and copies
-DIY Dog's own `description` and `tips` onto the recipes that came from there. It
-needs the punkapi checkout from step 1.
-
-```bash
-python3 ~/brew-station/tools/recipe-library/enrich.py out/library.json punkapi/data ~/brew-station/data/recipe-library.json
-```
-
-## 6. Check it against the app's own rules
+## Checking it against the app's own rules
 
 Both scripts import straight from `js/`, so they test the real rules rather than a
 copy of them. Run them from this folder. Every recipe must pass both.
@@ -109,25 +95,33 @@ cd ~/brew-station/tools/recipe-library && node search-demo.mjs ../../data/recipe
 ## What each script decides
 
 - **`convert.py`** — unit conversions (litres to gallons, kg to pounds and
-  ounces), BeerXML `TYPE` to the app's `extract` / `all-grain`, BJCP style names
-  to the app's eight style buttons, and the quality filter. It also writes the
-  `notes` field from scratch and discards all prose from the source files; see
-  `data/README.md` for why that matters.
-- **`dedupe.py`** — the three duplicate passes and the balanced pick. `norm_ing()`
-  is where ingredient names are matched loosely, and `ing_fingerprint()` is the
-  "same ingredients" rule. Loosen either one to keep more recipes.
+  ounces), BeerXML `TYPE` to the app's `extract` / `all-grain`, style names to
+  the app's style buttons, and (unless `keep_all` is passed) the quality
+  filter. It also writes the `notes` field from scratch and discards all prose
+  from the source files; the prose goes back on in `enrich.py`, from the
+  licensed source only. The not-beer veto only applies when nothing else says
+  beer — "barley wine" is a beer style, and "aged in a red wine barrel" is a
+  process, not a drink (that bug dropped every barrel-aged BrewDog recipe
+  until 2026-12-20).
+- **`dedupe.py`** — the three duplicate passes and the balanced pick, from the
+  retired three-source build. Not run on the current library: the collection's
+  variant families (Russian Doll, Hello My Name Is, Paradox) are kept on
+  purpose. `norm_ing()` and `ing_fingerprint()` are where the "same
+  ingredients" rule lives, if a future build wants it.
 - **`emit.py`** — final ids, timestamps, source attribution and the wrapper
   object. Ids are content hashes, so the same recipe always gets the same id.
-- **`flavour.py`** — the lexicon: what 123 hop varieties, 69 yeast strains and 91
+  The wrapper now carries DIY Dog as the only source.
+- **`flavour.py`** — the lexicon: what 124 hop varieties, 69 yeast strains and 91
   malts and flavourings taste like, written out by hand. Also the two weightings
   that decide which flavours get mentioned — late hops over early ones, loud
   flavours like roast and smoke over the base malt behind them. Add a variety
   here and every recipe using it gains the tags on the next `enrich.py` run.
-- **`enrich.py`** — applies the lexicon, writes the `taste` line, and matches
-  DIY Dog recipes to their published prose by a loose form of the beer's name.
-  It prints the coverage it achieved, which is the number to watch: all 1,200
-  should get tags and a taste line, and all 240 DIY Dog recipes should find their
-  description.
+- **`enrich.py`** — applies the lexicon, writes the `taste` line, and joins the
+  brewery's published words and numbers (description, tips, tagline, twist,
+  food pairings, ABV, IBU, gravities, first brewed) onto each recipe by a
+  loose form of the beer's name. It prints the coverage it achieved, which is
+  the number to watch: all 324 should get tags and a taste line, and all 324
+  should find their description.
 
-`data/README.md` explains why only DIY Dog contributes real prose, and why the
-search works on flavour tags rather than on text.
+`data/README.md` explains where the library came from, and why the search
+works on flavour tags as well as on the brewery's own words.

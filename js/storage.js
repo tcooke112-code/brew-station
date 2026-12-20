@@ -286,7 +286,7 @@ export function updateSettings(changes) {
 /* ==========================================================================
    THE STARTER LIBRARY
    --------------------------------------------------------------------------
-   1,200 ready-made recipes in data/recipe-library.json, to browse and copy
+   324 ready-made recipes in data/recipe-library.json, to browse and copy
    from. They are NOT in the box above, and that is the whole design:
 
    - The box is Joel's, and lives in the browser's storage, which holds
@@ -407,12 +407,13 @@ export function getLibrarySources() {
  * quietly drop the first time he changed something.
  *
  * The library's own extra fields are the reason this is not a plain
- * addRecipe(). `description`, `tips` and `taste` are worth keeping, but they
- * are not part of what a recipe IS, so the editor does not know about them
- * and would lose them on the first save. Folding them into `notes` — which
- * the editor does keep — means the words survive. `flavour` and `source` are
- * for browsing and searching the library, and have no meaning once a recipe
- * is his, so they go.
+ * addRecipe(). The brewery's words — tagline, description, tip, twist, food
+ * pairings — and the published numbers (ABV, IBU, gravities, first brewed)
+ * are worth keeping, but they are not part of what a recipe IS, so the editor
+ * does not know about them and would lose them on the first save. Folding
+ * them into `notes` — which the editor does keep — means they survive.
+ * `flavour`, `taste` and `source` are for browsing and searching the library,
+ * and have no meaning once a recipe is his, so they go.
  *
  * @param {string} id - a library recipe id
  * @returns {object|null} the new recipe, or null if there is no such id
@@ -421,10 +422,24 @@ export function copyLibraryRecipe(id) {
   const source = getLibraryRecipe(id);
   if (!source) return null;
 
-  const notes = [source.description, source.tips, source.taste, source.notes]
-    .map((t) => (t || '').trim())
-    .filter(Boolean)
-    .join('\n\n');
+  const numbers = [];
+  if (source.abv) numbers.push(`${source.abv}% ABV`);
+  if (source.ibu) numbers.push(`${source.ibu} IBU`);
+  if (source.targetOG) numbers.push(`OG ${gravityAsText(source.targetOG)}`);
+  if (source.targetFG) numbers.push(`FG ${gravityAsText(source.targetFG)}`);
+  if (source.firstBrewed) numbers.push(`First brewed ${source.firstBrewed}`);
+
+  const notes = [
+    source.tagline,
+    source.description,
+    source.tips,
+    source.twist,
+    source.foodPairing?.length
+      ? `Good with: ${source.foodPairing.join(', ')}.`
+      : '',
+    numbers.length ? `${numbers.join(' · ')}.` : '',
+    source.notes,
+  ].map((t) => (t || '').trim()).filter(Boolean).join('\n\n');
 
   const copy = { ...source, notes };
 
@@ -434,6 +449,14 @@ export function copyLibraryRecipe(id) {
   delete copy.taste;
   delete copy.flavour;
   delete copy.source;
+  delete copy.tagline;
+  delete copy.twist;
+  delete copy.abv;
+  delete copy.ibu;
+  delete copy.targetOG;
+  delete copy.targetFG;
+  delete copy.firstBrewed;
+  delete copy.foodPairing;
 
   // A fresh id, so this is his copy and not a second claim on the
   // library's. addRecipe() fills in the timestamps.
@@ -442,6 +465,12 @@ export function copyLibraryRecipe(id) {
   delete copy.updatedAt;
 
   return addRecipe(copy);
+}
+
+/** 1052 -> "1.052", the way gravity is written on a recipe sheet. */
+function gravityAsText(points) {
+  const s = String(points);
+  return s.length === 4 ? `1.${s.slice(1)}` : s;
 }
 
 

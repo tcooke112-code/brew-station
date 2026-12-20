@@ -48,7 +48,7 @@
    restarted; a timer that cannot be picked back up says so; Exit and
    "Add to my recipes" confirm with a toast; Reset asks before wiping a
    clock that has time in it; and short screens get their chrome back. */
-const CACHE_NAME = 'brew-barn-v11';
+const CACHE_NAME = 'brew-barn-v12';
 
 /* Everything the app needs to start. If a file is missing from this list,
    the app will work online and break offline, which is the worst way for

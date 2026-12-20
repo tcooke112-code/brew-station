@@ -2,7 +2,7 @@
 import json, sys, hashlib
 
 src, dest = sys.argv[1], sys.argv[2]
-STAMP = '2026-11-30T00:00:00.000Z'
+STAMP = '2026-12-20T00:00:00.000Z'
 
 rows = [json.loads(l) for l in open(src, encoding='utf-8')]
 out, seen = [], set()
@@ -32,21 +32,13 @@ for r in rows:
 
 doc = {
     'schemaVersion': 1,
-    'library': "Brew Station starter recipe library",
+    'library': 'Brew Station recipe library - the DIY Dog collection',
     'builtAt': STAMP,
     'recipeCount': len(out),
     'sources': [
         {'name': 'DIY Dog', 'detail': "BrewDog's published DIY Dog collection, via the Punk API dataset",
          'url': 'https://github.com/samjbmason/punkapi',
          'terms': 'Free to use, replicate and share; non-commercial use only.'},
-        {'name': 'Brewtoad archive', 'detail': 'Preservation dump of Brewtoad.com, shut down 2018',
-         'url': 'https://github.com/scheb/brewtoad-beer-recipes',
-         'terms': 'No licence stated. Ingredient lists and quantities only; '
-                  'no descriptive text was copied.'},
-        {'name': 'Brewgr archive', 'detail': 'Preservation dump of Brewgr.com, shut down January 2026',
-         'url': 'https://github.com/scheb/brewgr-beer-recipes',
-         'terms': 'No licence stated. Ingredient lists and quantities only; '
-                  'no descriptive text was copied.'},
     ],
     'recipes': out,
 }

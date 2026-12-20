@@ -818,7 +818,7 @@ window.brew = {
     /** Fetch it if it is not already here. Resolves to a count. */
     load: storage.loadLibrary,
 
-    /** Every library recipe. 1,200 of them, so expect a long list. */
+    /** Every library recipe. 324 of them, so expect a long list. */
     list: storage.listLibrary,
 
     /** One by its id, e.g. brew.library.get('lib_ipa_1a2b3c4d'). */
@@ -895,7 +895,7 @@ Working Dog Brewery — console commands
                                box | detail | editor | brewday | settings
                                library | libitem
 
-  brew.library.load()          fetch the 1,200-recipe starter library
+  brew.library.load()          fetch the 324-recipe library
   brew.library.list()          every library recipe, once loaded
   brew.library.copy(id)        copy one into the recipe box
   brew.library.sources()       where they came from, and on what terms

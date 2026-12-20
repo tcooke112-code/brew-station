@@ -36,7 +36,7 @@ explaining why.
 | `js/backup.js` | Export to a file and import one back |
 | `js/app.js` | Navigation, and wiring the buttons to the above |
 | `service-worker.js` | Keeps a copy of the app on the device so it works offline |
-| `data/recipe-library.json` | 1,200 ready-made recipes to browse and copy from |
+| `data/recipe-library.json` | 324 ready-made recipes — the DIY Dog collection — to browse and copy from |
 | `js/library.js` | The library: browsing it, searching it, copying from it |
 | `tools/recipe-library/` | The build pipeline that made the library file. Not shipped |
 
@@ -132,20 +132,16 @@ written for testing.
 and `brew-barn-*.json`, so an exported backup saved into this folder by a
 mis-aimed Save dialog cannot be committed by accident.
 
-## The starter recipe library
+## The recipe library
 
-`data/recipe-library.json` holds 1,200 brewable recipes — 150 in each of the
-eight styles, half extract and half all-grain, all sized for a 5-gallon batch.
-They were built from three public collections: BrewDog's DIY Dog, and
-preservation dumps of Brewtoad and Brewgr, two recipe sites that have since
-closed. 425,090 raw recipes in, 1,200 out, with no two sharing a name or an
-ingredient list.
-
-Every recipe carries a line on how it should taste and a set of flavour tags,
-and the 240 from DIY Dog keep the brewery's own description and brewing tip. The
-tags are what make "find me something peachy" work — see `data/README.md`, and
+`data/recipe-library.json` holds 324 brewable recipes — the whole DIY Dog
+collection, BrewDog's published homebrew recipes, all sized for a 5-gallon
+batch and all all-grain. Every one carries the brewery's own description, tip
+and tagline, their published numbers (ABV, IBU, gravities, first brewed), and
+real mash figures. A generated taste line and flavour tags make "find me
+something peachy" work — see `data/README.md`, and
 `tools/recipe-library/search-demo.mjs` for a 40-line search that needs no
-library and answers in about a millisecond:
+library and answers in under a millisecond:
 
 ```bash
 cd tools/recipe-library && node search-demo.mjs ../../data/recipe-library.json peachy

@@ -1,9 +1,9 @@
 /* ==========================================================================
    Working Dog Brewery — library.js
    --------------------------------------------------------------------------
-   The starter library: 1,200 ready-made recipes to browse, search and copy
-   from. Shipped as data/recipe-library.json; see data/README.md for where
-   they came from.
+   The library: 324 ready-made recipes — the whole DIY Dog collection — to
+   browse, search and copy from. Shipped as data/recipe-library.json; see
+   data/README.md for where they came from.
 
    This file draws two screens and searches the library. It reads through
    storage.js like every other screen file and never touches the browser's
@@ -13,8 +13,8 @@
 
    WHY THE SEARCH IS A PLAIN SCAN
 
-   No search index, and no search library. At 1,200 recipes a scan over
-   1,200 short strings takes about a millisecond, which is faster than a
+   No search index, and no search library. At 324 recipes a scan over 324
+   short strings takes well under a millisecond, which is faster than a
    finger leaves the screen — on a Raspberry Pi as much as on a laptop. An
    index would be more code, and one more thing to keep in step with the
    data. If the library ever grew past about 20,000 recipes that trade would
@@ -35,9 +35,9 @@ let query       = '';
 let activeStyle = 'all';
 let selectedId  = null;
 
-/* How many results are on screen. The library is 1,200 recipes and Joel's
-   iPad should not be asked to build 1,200 cards to show him the first ten,
-   so they arrive a screenful at a time. */
+/* How many results are on screen. Even at 324 recipes Joel's iPad should not
+   be asked to build every card to show him the first ten, so they arrive a
+   screenful at a time. */
 const PAGE  = 60;
 let   shown = PAGE;
 
@@ -56,11 +56,11 @@ let blobs = new Map();
 /**
  * Everything about one recipe worth searching, as one lowercase blob.
  *
- * The flavour tags are the reason "something peachy" works at all. Most of
- * these recipes have no description — the archives they came from did not
- * record any — but every one of them records its hops, yeast and malts, and
- * those are where flavour comes from. The tags are what the library build
- * derives from them.
+ * The flavour tags are the reason "something peachy" works at all: they are
+ * derived from the recipe's own hops, yeast and malts. The brewery's own
+ * words — tagline, description, tip, twist and food pairings — are in here
+ * too, so "tiramisu" finds the beer named after it and "vanilla" finds the
+ * one vanilla beans went into.
  *
  * @param {object} recipe
  * @returns {string}
@@ -70,9 +70,12 @@ function searchableText(recipe) {
     recipe.name,
     styleLabel(recipe.style),
     methodLabel(recipe.method),
+    recipe.tagline || '',
     recipe.taste || '',
     recipe.description || '',
     recipe.tips || '',
+    recipe.twist || '',
+    (recipe.foodPairing || []).join(' '),
     (recipe.flavour || []).join(' '),
     recipe.ingredients.map((i) => i.name).join(' '),
   ].join(' \u0001 ').toLowerCase();
@@ -138,6 +141,7 @@ function matches(blob, regexes) {
  */
 function score(recipe, regexes) {
   const name = recipe.name.toLowerCase();
+  const tag  = (recipe.tagline || '').toLowerCase();
   const desc = (recipe.description || '').toLowerCase();
   const flav = recipe.flavour || [];
   let total = 0;
@@ -145,9 +149,10 @@ function score(recipe, regexes) {
   for (const re of regexes) {
     if (re.test(name)) total += 10;
 
-    const at = flav.findIndex((tag) => re.test(tag));
+    const at = flav.findIndex((tagname) => re.test(tagname));
     if (at >= 0) total += 8 - Math.min(at, 6);
 
+    if (re.test(tag))  total += 4;
     if (re.test(desc)) total += 3;
   }
   return total;
@@ -230,8 +235,10 @@ function libraryCard(recipe, held) {
 
   card.append(meta);
 
-  // The line that makes scrolling the library worth doing.
-  if (recipe.taste) card.append(el('span', 'card__taste', recipe.taste));
+  // The line that makes scrolling the library worth doing: the brewery's
+  // own one-liner where there is one, the generated line otherwise.
+  const line = recipe.tagline || recipe.taste;
+  if (line) card.append(el('span', 'card__taste', line));
 
   if (recipe.flavour?.length) {
     const tags = el('span', 'card__tags');
@@ -428,22 +435,34 @@ export function getSelectedLibraryRecipe() {
 
 
 /**
- * The reading panel: how it should taste, and whoever wrote it.
+ * The reading panel: what the brewer says about it, and what we can work
+ * out from the recipe itself.
  *
- * `taste` is on every library recipe and is generated from its own
- * ingredients. `description` and `tips` are the brewery's own words and
- * exist on the 240 from DIY Dog. The difference is labelled, because
- * passing our sentence off as the brewer's would be a small lie that gets
- * repeated 960 times.
+ * Every library recipe is a DIY Dog recipe, so the brewery's own words —
+ * tagline, description, tip, twist and food pairings — are all here, and
+ * labelled as theirs. The `taste` line and the flavour tags are ours,
+ * derived from the ingredients, and are labelled that way too.
  */
 function tastePanel(recipe) {
   const parts = [];
+
+  if (recipe.tagline) {
+    parts.push(el('p', 'panel__note', recipe.tagline));
+  }
 
   if (recipe.description) {
     parts.push(el('p', 'panel__note', recipe.description));
     if (recipe.tips) {
       parts.push(el('p', 'panel__label', "The brewery's tip"));
       parts.push(el('p', 'panel__note', recipe.tips));
+    }
+    if (recipe.twist) {
+      parts.push(el('p', 'panel__label', "The brewery's twist"));
+      parts.push(el('p', 'panel__note', recipe.twist));
+    }
+    if (recipe.foodPairing?.length) {
+      parts.push(el('p', 'panel__label', 'Good with'));
+      parts.push(el('p', 'panel__note', recipe.foodPairing.join(', ') + '.'));
     }
     parts.push(el('p', 'panel__label', 'Worked out from the ingredients'));
   }
@@ -459,6 +478,29 @@ function tastePanel(recipe) {
   if (!parts.length) return null;
   return panel(recipe.description ? 'What the brewer says' : 'How it should taste',
                ...parts);
+}
+
+
+/**
+ * The published numbers: ABV, IBU, gravities and the first-brewed date.
+ * Library recipes only — his own recipes do not carry these.
+ */
+function statsPanel(recipe) {
+  const bits = [];
+  if (recipe.abv) bits.push(`${recipe.abv}% ABV`);
+  if (recipe.ibu) bits.push(`${recipe.ibu} IBU`);
+  if (recipe.targetOG) bits.push(`OG ${fmtGravity(recipe.targetOG)}`);
+  if (recipe.targetFG) bits.push(`FG ${fmtGravity(recipe.targetFG)}`);
+  if (recipe.firstBrewed) bits.push(`First brewed ${recipe.firstBrewed}`);
+  if (!bits.length) return null;
+  return panel('The published numbers',
+               el('p', 'panel__note', bits.join(' · ')));
+}
+
+/** 1052 -> "1.052", the way gravity is written on a recipe sheet. */
+function fmtGravity(points) {
+  const s = String(points);
+  return s.length === 4 ? `1.${s.slice(1)}` : s;
 }
 
 
@@ -483,6 +525,9 @@ export function renderLibraryItem() {
 
   const taste = tastePanel(recipe);
   if (taste) parts.push(taste);
+
+  const stats = statsPanel(recipe);
+  if (stats) parts.push(stats);
 
   // The same panels as his own recipes get, so there is nothing new to
   // learn when he reads one.
